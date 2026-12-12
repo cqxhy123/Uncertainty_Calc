@@ -3,29 +3,66 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>合成不确定度计算 - 川崎小黄鸭</title>
+<title>合成不确定度计算器 - 川崎小黄鸭</title>
 <style>
   :root{
     --blue:#1976d2;
     --blue-dark:#125aa0;
+    --blue-soft:rgba(25,118,210,0.09);
     --ink:#0b2236;
-    --muted:#5c6b7a;
+    --muted:#546677;
     --danger:#c62828;
+    --danger-dark:#9a1b1b;
     --ok:#2e7d32;
-    --surface:rgba(255,255,255,0.88);
+    --ok-dark:#1b5e20;
+    --warn:#ef6c00;
+    --warn-dark:#c95700;
+    --surface:rgba(255,255,255,0.9);
+    --surface-solid:#ffffff;
+    --surface-sub:rgba(245,248,252,0.9);
+    --input-bg:rgba(255,255,255,0.96);
+    --input-border:#cfdce6;
     --line:rgba(10,20,30,0.14);
+    --bg-grad:linear-gradient(135deg,#f5f9ff 0%,#d8ecff 50%,#eaf9ff 100%);
     --radius:10px;
     --shadow:0 2px 12px rgba(11,34,54,0.07);
+    --table-head:rgba(25,118,210,0.09);
+    --table-hover:rgba(25,118,210,0.05);
+    --code-bg:rgba(11,34,54,0.06);
+  }
+  html[data-theme="dark"]{
+    --blue:#4da3ff;
+    --blue-dark:#2b82e0;
+    --blue-soft:rgba(77,163,255,0.14);
+    --ink:#e6eff8;
+    --muted:#98acc0;
+    --danger:#ef5350;
+    --danger-dark:#d32f2f;
+    --ok:#66bb6a;
+    --ok-dark:#43a047;
+    --warn:#ffa726;
+    --warn-dark:#fb8c00;
+    --surface:rgba(22,31,43,0.92);
+    --surface-solid:#182230;
+    --surface-sub:rgba(16,24,34,0.92);
+    --input-bg:#111a26;
+    --input-border:#2d4056;
+    --line:rgba(200,220,245,0.14);
+    --bg-grad:linear-gradient(135deg,#0d1520 0%,#122234 50%,#0f1c2b 100%);
+    --shadow:0 4px 18px rgba(0,0,0,0.35);
+    --table-head:rgba(77,163,255,0.14);
+    --table-hover:rgba(77,163,255,0.08);
+    --code-bg:rgba(255,255,255,0.08);
   }
   *,*::before,*::after{box-sizing:border-box}
   body{
     font-family:Arial,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
     margin:0;
-    padding:20px 16px 56px;
-    background:linear-gradient(135deg,#f5f9ff 0%,#d8ecff 50%,#eaf9ff 100%);
+    padding:18px 16px 64px;
+    background:var(--bg-grad);
     background-size:200% 200%;
     background-attachment:fixed;
-    animation:gradientShift 12s ease infinite;
+    animation:gradientShift 14s ease infinite;
     color:var(--ink);
     font-size:16px;
     line-height:1.55;
@@ -44,92 +81,169 @@
     }
   }
 
-  .container{max-width:1100px;margin:0 auto}
+  .container{max-width:1140px;margin:0 auto}
   .sr-only{
     position:absolute;width:1px;height:1px;padding:0;margin:-1px;
     overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
   }
   .skip-link{
     position:absolute;left:8px;top:-56px;z-index:10050;
-    background:#fff;color:var(--blue);padding:10px 16px;border-radius:6px;
+    background:var(--surface-solid);color:var(--blue);padding:10px 16px;border-radius:6px;
     text-decoration:none;font-weight:600;box-shadow:var(--shadow);
     transition:top .15s ease;
   }
   .skip-link:focus{top:8px}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
 
-  :focus-visible{outline:2px solid #0b57d0;outline-offset:2px;border-radius:3px}
-
-  h1{margin:0 0 6px;font-size:clamp(1.35rem,4vw,1.75rem);line-height:1.25}
-  h3{margin:0 0 6px;font-size:1.02rem}
+  /* ===== 顶部栏 ===== */
+  .topbar{
+    display:flex;align-items:flex-start;justify-content:space-between;
+    gap:12px;flex-wrap:wrap;margin-bottom:10px;
+  }
+  .topbar-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  h1{margin:0 0 4px;font-size:clamp(1.35rem,4vw,1.75rem);line-height:1.25}
+  h3{margin:0 0 6px;font-size:1.03rem}
   h3[data-icon]{display:flex;align-items:center;gap:8px}
   h3[data-icon] svg{
     width:18px;height:18px;flex:none;
     fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
   }
-  .small{font-size:.9em;color:#31465a}
+  .small{font-size:.9em;color:var(--muted)}
   .note{
-    margin-top:10px;padding:8px 12px;border-left:3px solid var(--blue);
-    background:rgba(25,118,210,0.07);border-radius:0 6px 6px 0;
-    font-size:.88em;color:#233d52;
+    margin-top:8px;padding:8px 12px;border-left:3px solid var(--blue);
+    background:var(--blue-soft);border-radius:0 6px 6px 0;
+    font-size:.88em;color:var(--ink);
   }
-  .panel{background:var(--surface);padding:14px;border-radius:var(--radius);margin-bottom:14px;box-shadow:var(--shadow)}
+  .panel{
+    background:var(--surface);padding:15px;border-radius:var(--radius);
+    margin-bottom:14px;box-shadow:var(--shadow);border:1px solid var(--line);
+  }
+  .panel-hidden{display:none !important}
 
-  input[type="text"],textarea{
+  /* ===== 导航标签与全局设置 ===== */
+  .nav-tabs{
+    display:flex;gap:6px;flex-wrap:wrap;align-items:center;
+    margin:12px 0 10px;padding:6px;
+    background:var(--surface);border-radius:var(--radius);
+    box-shadow:var(--shadow);border:1px solid var(--line);
+  }
+  .nav-tab{
+    background:transparent;color:var(--ink);border:1px solid transparent;
+    padding:7px 12px;min-height:36px;border-radius:7px;font-size:.92rem;font-weight:600;
+  }
+  .nav-tab:hover{background:var(--blue-soft);color:var(--blue)}
+  .nav-tab.active{background:var(--blue);color:#fff}
+  html[data-theme="dark"] .nav-tab.active{color:#081624}
+  .nav-tab .badge{
+    display:inline-block;padding:1px 6px;border-radius:10px;font-size:.78em;
+    background:rgba(128,128,128,0.2);margin-left:4px;
+  }
+  .nav-tab.active .badge{background:rgba(255,255,255,0.28)}
+
+  .settings-bar{
+    display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+    padding:10px 14px;margin-bottom:14px;
+    background:var(--surface);border-radius:var(--radius);
+    box-shadow:var(--shadow);border:1px solid var(--line);
+    font-size:.88rem;
+  }
+  .setting-item{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .setting-item label{font-weight:600;color:var(--muted);white-space:nowrap}
+  .setting-item select,.setting-item input[type="text"]{
+    width:auto;padding:5px 8px;font-size:.88rem;min-height:32px;
+  }
+
+  /* ===== 表单控件 ===== */
+  input[type="text"],textarea,select{
     width:100%;
-    background:rgba(255,255,255,0.96);
-    border:1px solid #cfdce6;
-    color:inherit;
+    background:var(--input-bg);
+    border:1px solid var(--input-border);
+    color:var(--ink);
     font:inherit;
-    font-size:1rem;
+    font-size:.98rem;
     padding:8px 10px;
     border-radius:6px;
     transition:border-color .2s,box-shadow .2s;
   }
-  input[type="text"]:hover,textarea:hover{border-color:#a9c1d4}
-  textarea{min-height:88px;resize:vertical;font-family:Consolas,"Courier New",monospace;font-size:.95rem}
-  input.num-input.input-valid{border-color:#4caf50;box-shadow:0 0 0 1px rgba(76,175,80,0.25)}
-  input.num-input.input-invalid{border-color:#e53935;box-shadow:0 0 0 1px rgba(229,57,53,0.25)}
+  input[type="text"]:hover,textarea:hover,select:hover{border-color:var(--blue)}
+  textarea{min-height:86px;resize:vertical;font-family:Consolas,"Courier New",monospace;font-size:.94rem}
+  input.num-input.input-valid,input.input-valid{border-color:var(--ok);box-shadow:0 0 0 1px rgba(76,175,80,0.25)}
+  input.num-input.input-invalid,input.input-invalid{border-color:var(--danger);box-shadow:0 0 0 1px rgba(229,57,53,0.25)}
 
   button{
     display:inline-flex;align-items:center;justify-content:center;gap:6px;
     padding:8px 12px;min-height:38px;
     background:var(--blue);color:#fff;border:0;border-radius:6px;
-    font:inherit;font-size:.94rem;line-height:1.2;cursor:pointer;
+    font:inherit;font-size:.92rem;line-height:1.2;cursor:pointer;
     transition:background .18s ease,opacity .18s ease;
   }
+  html[data-theme="dark"] button{color:#081624;font-weight:600}
+  html[data-theme="dark"] button.secondary,
+  html[data-theme="dark"] button.ghost,
+  html[data-theme="dark"] button.danger,
+  html[data-theme="dark"] button.copy-btn{color:#fff}
   button:hover{background:var(--blue-dark)}
   button:disabled{opacity:.5;cursor:not-allowed}
   button svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  button.secondary{background:#5c6b7a}
+  button.secondary{background:#5c6b7a;color:#fff}
   button.secondary:hover{background:#455260}
-  button.fill-btn{background:#ef6c00}
-  button.fill-btn:hover{background:#c95700}
-  @media (pointer:coarse){ button{min-height:44px} }
+  button.fill-btn{background:var(--warn);color:#fff}
+  button.fill-btn:hover{background:var(--warn-dark)}
+  button.danger{background:var(--danger);color:#fff}
+  button.danger:hover{background:var(--danger-dark)}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--input-border)}
+  button.ghost:hover{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+  button.sm{padding:5px 10px;min-height:32px;font-size:.85rem}
+  @media (pointer:coarse){ button{min-height:44px} button.sm{min-height:36px} }
 
   .controls{margin:12px 0 2px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .controls.tight{margin-top:8px}
   .two-col{display:flex;gap:12px}
   .two-col>div{flex:1 1 0;min-width:0}
-  label.smallish{font-size:.92em;color:#23405a;display:block;margin-bottom:6px;font-weight:600}
+  .three-col{display:flex;gap:12px}
+  .three-col>div{flex:1 1 0;min-width:0}
+  label.smallish{font-size:.9em;color:var(--ink);display:block;margin-bottom:5px;font-weight:600}
   .field{margin-top:10px}
   .preview-hint{font-size:.82em;color:var(--muted);margin-top:4px;min-height:1.1em;transition:color .2s}
   .preview-hint.valid{color:var(--ok)}
   .preview-hint.invalid{color:var(--danger)}
-
-  .result-inline{margin-top:10px;font-size:.9em;color:#05314a}
+  .result-inline{margin-top:12px;font-size:.92em;color:var(--ink)}
   .result-inline:empty{display:none}
 
-  @media (max-width:640px){
-    .two-col{flex-direction:column;gap:10px}
-    body{padding:14px 12px 48px}
+  @media (max-width:680px){
+    .two-col,.three-col{flex-direction:column;gap:10px}
+    body{padding:12px 10px 48px}
+  }
+
+  /* ===== 模式切换 ===== */
+  .mode-switch{
+    display:inline-flex;border:1px solid var(--input-border);border-radius:8px;overflow:hidden;
+    background:var(--input-bg);
+  }
+  .mode-switch button{
+    background:transparent;color:var(--ink);border-radius:0;min-height:34px;padding:6px 12px;font-size:.88rem;
+  }
+  .mode-switch button.active{background:var(--blue);color:#fff}
+  html[data-theme="dark"] .mode-switch button.active{color:#081624}
+
+  .formula-box{
+    margin-top:10px;padding:12px;border-radius:8px;
+    background:var(--surface-sub);border:1px dashed var(--input-border);
+  }
+  .formula-input-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .formula-input-row input{flex:1 1 280px;font-family:Consolas,"Courier New",monospace}
+  .chip-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .chip{
+    display:inline-block;padding:2px 8px;border-radius:999px;font-size:.8em;
+    background:var(--blue-soft);color:var(--blue);font-family:Consolas,"Courier New",monospace;
   }
 
   /* ===== 表格 ===== */
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px;border-radius:8px}
   table{border-collapse:collapse;width:100%}
-  #tbl{min-width:800px}
-  th,td{border:1px solid var(--line);padding:6px;text-align:center;background:rgba(255,255,255,0.7)}
-  thead th{background:rgba(255,255,255,0.92);font-weight:600}
+  #tbl{min-width:780px}
+  th,td{border:1px solid var(--line);padding:6px;text-align:center;background:var(--surface)}
+  thead th{background:var(--table-head);font-weight:600}
   #tbl input[type="text"]{padding:6px 8px}
   .sel{width:18px;height:18px;cursor:pointer;accent-color:var(--blue)}
   @media (pointer:coarse){ .sel{width:22px;height:22px} }
@@ -140,130 +254,131 @@
   }
   .drag-handle svg{width:16px;height:16px;fill:currentColor;stroke:none;vertical-align:middle}
   .drag-handle:active{cursor:grabbing}
-  .drag-handle:hover{color:#22333f;background:rgba(0,0,0,0.05)}
+  .drag-handle:hover{color:var(--ink);background:var(--table-hover)}
   tr.dragging{opacity:.35}
   tr.drag-over>td{border-top:2px solid var(--blue) !important}
   thead th.drag-th{width:34px;min-width:34px;padding:6px 2px}
+  .col-coeff-hidden{display:none}
 
   /* ===== 根号样式 ===== */
   .sqrt{
-    display:inline-block;
-    border-top:1.5px solid currentColor;
-    padding-top:1px;
-    margin-top:1px;
-    position:relative;
+    display:inline-block;border-top:1.5px solid currentColor;
+    padding-top:1px;margin-top:1px;position:relative;margin-left:0.55em;
   }
   .sqrt::before{
-    content:"\221A";
-    position:absolute;
-    left:-0.6em;
-    top:-0.12em;
-    font-size:1.15em;
-    line-height:1;
+    content:"\221A";position:absolute;left:-0.6em;top:-0.12em;font-size:1.15em;line-height:1;
   }
 
   /* ===== 结果区 ===== */
   .result{
-    background:rgba(255,255,255,0.96);
-    padding:12px;
-    border:1px solid #dbe6ef;
-    border-radius:var(--radius);
-    margin-top:12px;
-    overflow-x:auto;
+    background:var(--surface-solid);padding:14px;
+    border:1px solid var(--line);border-radius:var(--radius);
+    margin-top:12px;overflow-x:auto;
   }
   .result.is-empty{color:var(--muted)}
   .result-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
-  .result-actions button.copy-btn{background:#2e7d32}
-  .result-actions button.copy-btn:hover{background:#1b5e20}
-  .result-actions button.copy-btn.copied{background:#66bb6a}
+  button.copy-btn{background:var(--ok);color:#fff}
+  button.copy-btn:hover{background:var(--ok-dark)}
+  button.copy-btn.copied{background:#66bb6a}
 
   .result-table{width:100%;border-collapse:collapse;margin:0;font-size:.88em}
   .result-table th,.result-table td{
-    border:1px solid var(--line);padding:8px 10px;
-    text-align:center;background:rgba(255,255,255,0.72);
+    border:1px solid var(--line);padding:7px 9px;
+    text-align:center;background:transparent;
   }
   .result-table thead th{
-    background:rgba(25,118,210,0.09);font-weight:600;
-    color:#0b3d5e;font-size:.98em;white-space:nowrap;
+    background:var(--table-head);font-weight:600;color:var(--ink);
+    font-size:.95em;white-space:nowrap;
   }
-  .result-table tbody tr:hover td{background:rgba(25,118,210,0.05)}
+  .result-table tbody tr:hover td{background:var(--table-hover)}
   .result-table .col-name{text-align:left;font-weight:600}
-  .result-table .col-val{font-family:Consolas,"Courier New",monospace;font-size:.94em;white-space:nowrap}
+  .result-table .col-val{font-family:Consolas,"Courier New",monospace;font-size:.93em;white-space:nowrap}
+  .row-outlier td{background:rgba(229,57,53,0.12) !important;color:var(--danger)}
+  .outlier-tag{
+    display:inline-block;padding:1px 6px;border-radius:4px;font-size:.78em;
+    background:var(--danger);color:#fff;margin-left:4px;
+  }
 
-  .result-summary{margin-top:14px;line-height:1.9}
+  /* 贡献占比条 */
+  .contrib-bar-wrap{display:flex;align-items:center;gap:6px;min-width:110px}
+  .contrib-bar{flex:1;height:8px;background:var(--code-bg);border-radius:4px;overflow:hidden}
+  .contrib-fill{height:100%;background:var(--blue);border-radius:4px}
+  .contrib-pct{font-family:Consolas,monospace;font-size:.86em;min-width:44px;text-align:right}
+
+  .report-card{
+    margin-top:12px;padding:12px 14px;border-radius:8px;
+    background:var(--blue-soft);border:1px solid var(--blue);
+  }
+  .report-card .report-title{font-size:.84em;font-weight:700;color:var(--blue);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+  .report-card .report-expr{font-family:Consolas,"Courier New",monospace;font-size:1.12em;font-weight:700;color:var(--ink);word-break:break-word}
+  .report-card .report-sub{font-size:.86em;color:var(--muted);margin-top:4px}
+
+  .result-summary{margin-top:12px;line-height:1.85}
   .result-summary .eq-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
-  .result-summary .eq-label{font-weight:600;min-width:min(180px,100%)}
-  .result-summary .eq-value{font-family:Consolas,"Courier New",monospace;font-weight:600;color:#125aa0}
-  .result-summary .eq-final{font-size:1.05em;padding-top:6px;border-top:1px dashed var(--line);margin-top:4px}
+  .result-summary .eq-label{font-weight:600;min-width:min(210px,100%)}
+  .result-summary .eq-value{font-family:Consolas,"Courier New",monospace;font-weight:600;color:var(--blue)}
+  .result-summary .eq-final{font-size:1.04em;padding-top:6px;border-top:1px dashed var(--line);margin-top:4px}
+
+  details.derivation{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface-sub)}
+  details.derivation summary{cursor:pointer;font-weight:600;font-size:.9em;color:var(--blue)}
+  details.derivation pre{
+    margin:8px 0 0;padding:10px;border-radius:6px;background:var(--code-bg);
+    overflow-x:auto;font-family:Consolas,"Courier New",monospace;font-size:.85em;white-space:pre-wrap;
+  }
+
+  /* ===== SVG 图表 ===== */
+  .chart-wrap{
+    margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:8px;
+    background:var(--surface-solid);overflow-x:auto;text-align:center;
+  }
+  .chart-wrap svg{max-width:100%;height:auto}
 
   /* ===== Toast 通知 ===== */
   .toast-container{
     position:fixed;top:16px;right:16px;z-index:10000;
     display:flex;flex-direction:column;gap:8px;
-    pointer-events:none;
-    max-width:min(420px,calc(100vw - 32px));
+    pointer-events:none;max-width:min(420px,calc(100vw - 32px));
   }
   .toast{
-    pointer-events:auto;position:relative;
-    display:flex;align-items:flex-start;gap:8px;
-    padding:12px 40px 12px 14px;
-    border-radius:8px;font-size:.92em;line-height:1.5;
-    background:#fff;color:var(--ink);border-left:4px solid var(--blue);
-    box-shadow:0 6px 20px rgba(11,34,54,0.18);
-    animation:toastIn .3s ease;
+    pointer-events:auto;position:relative;display:flex;align-items:flex-start;gap:8px;
+    padding:12px 40px 12px 14px;border-radius:8px;font-size:.92em;line-height:1.5;
+    background:var(--surface-solid);color:var(--ink);border-left:4px solid var(--blue);
+    box-shadow:0 6px 20px rgba(0,0,0,0.22);animation:toastIn .3s ease;
   }
   .toast-icon{flex:none;display:flex;margin-top:2px}
   .toast-icon svg{width:16px;height:16px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .toast-body{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
   .toast-msg{overflow-wrap:anywhere}
-  .toast-info{border-left-color:var(--blue)}
-  .toast-info .toast-icon svg{stroke:var(--blue)}
-  .toast-success{border-left-color:var(--ok)}
-  .toast-success .toast-icon svg{stroke:var(--ok)}
-  .toast-warn{border-left-color:#ef6c00}
-  .toast-warn .toast-icon svg{stroke:#ef6c00}
-  .toast-error{border-left-color:var(--danger)}
-  .toast-error .toast-icon svg{stroke:var(--danger)}
+  .toast-info{border-left-color:var(--blue)} .toast-info .toast-icon svg{stroke:var(--blue)}
+  .toast-success{border-left-color:var(--ok)} .toast-success .toast-icon svg{stroke:var(--ok)}
+  .toast-warn{border-left-color:var(--warn)} .toast-warn .toast-icon svg{stroke:var(--warn)}
+  .toast-error{border-left-color:var(--danger)} .toast-error .toast-icon svg{stroke:var(--danger)}
   .toast-close{
-    position:absolute;top:6px;right:6px;
-    width:28px;height:28px;min-height:0;padding:0;
+    position:absolute;top:6px;right:6px;width:28px;height:28px;min-height:0;padding:0;
     background:none;color:var(--muted);border-radius:6px;
   }
-  .toast-close:hover{background:rgba(0,0,0,0.06);color:var(--ink)}
+  .toast-close:hover{background:var(--code-bg);color:var(--ink)}
   .toast-close svg{width:14px;height:14px}
-  @media (pointer:coarse){ .toast-close{width:40px;height:40px;top:4px;right:4px} }
-  .toast-action{
-    padding:6px 12px;min-height:32px;
-    background:#eef4fa;color:var(--blue);font-size:.9em;
-  }
-  .toast-action:hover{background:#dbe9f7}
+  .toast-action{padding:5px 12px;min-height:30px;background:var(--blue-soft);color:var(--blue);font-size:.88em}
+  .toast-action:hover{background:var(--blue);color:#fff}
   .toast.removing{animation:toastOut .25s ease forwards}
   @keyframes toastIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
   @keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(24px)}}
 
   /* ===== 遮罩层 ===== */
   .overlay{
-    position:fixed;inset:0;z-index:9000;
-    background:rgba(8,20,32,0.5);
-    display:flex;align-items:center;justify-content:center;
-    padding:20px;
-    animation:fadeIn .2s ease;
+    position:fixed;inset:0;z-index:9000;background:rgba(8,20,32,0.55);
+    display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s ease;
   }
   .overlay.hidden{display:none}
   @keyframes fadeIn{from{opacity:0}to{opacity:1}}
   .overlay-content{
-    background:#fff;border-radius:12px;padding:20px 22px;
-    width:min(560px,100%);
-    max-height:calc(100vh - 40px);
-    max-height:calc(100dvh - 40px);
-    overflow-y:auto;
-    box-shadow:0 16px 48px rgba(0,0,0,0.3);
+    background:var(--surface-solid);color:var(--ink);border-radius:12px;padding:20px 22px;
+    width:min(560px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;
+    box-shadow:0 16px 48px rgba(0,0,0,0.35);border:1px solid var(--line);
   }
   .overlay-content h3{display:flex;align-items:center;gap:8px}
-  .overlay-content h3 svg{
-    width:20px;height:20px;flex:none;
-    fill:none;stroke:#ef6c00;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
-  }
+  .overlay-content h3 svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .overlay-hint{font-size:.88em;color:var(--muted);margin-bottom:14px}
   .zero-x-row{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
   .zero-x-row label{flex:0 0 150px;font-weight:600;font-size:.92em}
@@ -276,22 +391,21 @@
   }
 
   /* ===== 计算历史 ===== */
-  .history-entry{border:1px solid #dbe6ef;border-radius:8px;margin-bottom:8px;background:rgba(255,255,255,0.85);overflow:hidden}
+  .history-entry{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--surface-solid);overflow:hidden}
   .history-summary{
     display:flex;justify-content:space-between;align-items:center;gap:10px;
-    width:100%;padding:10px 12px;min-height:44px;
-    background:none;color:var(--ink);border:0;border-radius:0;
-    font:inherit;text-align:left;cursor:pointer;
+    width:100%;padding:10px 12px;min-height:44px;background:none;color:var(--ink);
+    border:0;border-radius:0;font:inherit;text-align:left;cursor:pointer;
   }
-  .history-summary:hover{background:rgba(25,118,210,0.07)}
+  .history-summary:hover{background:var(--table-hover)}
   .history-summary .history-title{font-weight:600;min-width:0;overflow-wrap:anywhere}
   .history-summary .history-time{font-size:.82em;color:var(--muted);white-space:nowrap;flex:none}
   .history-caret{flex:none;display:flex;transition:transform .2s ease}
   .history-caret svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .history-entry.open .history-caret{transform:rotate(180deg)}
   .history-detail{
-    display:none;padding:10px 12px 14px;border-top:1px solid #e6eef5;
-    background:rgba(245,248,252,0.85);max-height:440px;overflow:auto;
+    display:none;padding:10px 12px 14px;border-top:1px solid var(--line);
+    background:var(--surface-sub);max-height:480px;overflow:auto;
   }
   .history-entry.open .history-detail{display:block}
   .history-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
@@ -300,7 +414,6 @@
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
 
-  <!-- Toast 容器：info/success 走 status，warn/error 走 alert -->
   <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
   <div class="toast-container" id="alertContainer" role="alert" aria-live="assertive"></div>
   <div class="sr-only" id="srAnnounce" role="status" aria-live="polite"></div>
@@ -309,7 +422,7 @@
   <div class="overlay hidden" id="zeroXOverlay" role="dialog" aria-modal="true" aria-labelledby="zeroXTitle" aria-describedby="zeroXHint">
     <div class="overlay-content">
       <h3 id="zeroXTitle" data-icon="alert">部分分量 x = 0</h3>
-      <div class="overlay-hint" id="zeroXHint">x = 0 时无法自动计算相对不确定度 <i>u<sub>i</sub></i>/<i>x<sub>i</sub></i>，请手动填写下列分量。留空无法继续计算；确实为 0 时请显式输入 0。</div>
+      <div class="overlay-hint" id="zeroXHint">x = 0 时无法自动计算相对不确定度 <i>u<sub>i</sub></i>/|<i>x<sub>i</sub></i>|，请手动填写下列分量的相对不确定度（程序会自动乘以对应 |coeff|）。确实为 0 时请显式输入 0，按 Enter 确认。</div>
       <div id="zeroXInputs"></div>
       <div class="overlay-actions">
         <button class="secondary" id="zeroXCancel" type="button">取消</button>
@@ -331,27 +444,104 @@
   </div>
 
   <div class="container" id="main">
-    <h1>合成不确定度计算器</h1>
-    <div class="small">作者：川崎小黄鸭 —— 手动输入变量名称、测量值、A/B 类不确定度和系数（例如 2）。支持科学计数法输入，如 1e-3。</div>
-    <div class="note">请确保所有物理量使用<b>相同单位</b>（例如长度都用 m，温差都用 K）再进行计算。各输入框的“名称”用于在结果表中标识该物理量，请填写有意义的名称。</div>
+    <!-- 顶部标题与全局操作 -->
+    <div class="topbar">
+      <div>
+        <h1>合成不确定度计算器</h1>
+        <div class="small">作者：川崎小黄鸭 —— 大学物理实验数据处理工作台（单文件零依赖 · 离线可用 · 自动本地存档）</div>
+      </div>
+      <div class="topbar-actions">
+        <button id="exportJsonBtn" type="button" class="ghost sm" data-icon="download"><span>导出存档</span></button>
+        <button id="importJsonBtn" type="button" class="ghost sm" data-icon="upload"><span>导入存档</span></button>
+        <input id="importJsonFile" type="file" accept=".json,application/json" style="display:none"/>
+        <button id="themeToggle" type="button" class="ghost sm" aria-label="切换深浅色主题"><span>深色模式</span></button>
+      </div>
+    </div>
 
-    <!-- A 类不确定度计算面板 -->
-    <div class="panel" id="atypePanel" style="margin-top:14px">
-      <h3>单个物理量的 A 类不确定度计算</h3>
-      <div class="small">输入物理量名称、重复测量次数和各次测量值（用空格、逗号、分号或换行分隔）。计算平均值与 A 类标准不确定度 (<i>u<sub>A</sub></i> = <i>s</i>/&radic;<i>n</i>)，结果以高精度科学计数法显示。</div>
-      <div class="two-col" style="margin-top:10px">
+    <div class="note">请确保所有物理量使用<b>相同单位制</b>（如长度统一用 m，角度在三角函数中统一用 rad，温差用 K）。支持科学计数法输入（如 <code>1.23e-3</code>）。</div>
+
+    <!-- 导航标签 -->
+    <nav class="nav-tabs" aria-label="功能模块导航" role="tablist">
+      <button class="nav-tab active" data-tab="all" role="tab" aria-selected="true" type="button">全部展开</button>
+      <button class="nav-tab" data-tab="single" role="tab" aria-selected="false" type="button">单量计算 (A/B/合成)</button>
+      <button class="nav-tab" data-tab="multi" role="tab" aria-selected="false" type="button">多分量合成</button>
+      <button class="nav-tab" data-tab="diff" role="tab" aria-selected="false" type="button">逐差法</button>
+      <button class="nav-tab" data-tab="linreg" role="tab" aria-selected="false" type="button">一元线性回归</button>
+      <button class="nav-tab" data-tab="history" role="tab" aria-selected="false" type="button">计算历史 <span class="badge" id="historyCountBadge">0</span></button>
+    </nav>
+
+    <!-- 全局显示与修约设置条 -->
+    <div class="settings-bar" aria-label="计算与修约设置">
+      <div class="setting-item">
+        <label for="displayMode">输出模式</label>
+        <select id="displayMode">
+          <option value="report" selected>报告修约 + 高精度</option>
+          <option value="sci">仅高精度科学计数法 (13位)</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label for="sigFigs">不确定度有效数字</label>
+        <select id="sigFigs">
+          <option value="auto" selected>自动 (首位1~2留2位)</option>
+          <option value="1">固定 1 位</option>
+          <option value="2">固定 2 位</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label for="roundRule">不确定度修约</label>
+        <select id="roundRule">
+          <option value="ceil" selected>只进不舍</option>
+          <option value="even">四舍六入五成双</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <label for="coverageK">包含因子 <i>k</i></label>
+        <select id="coverageK">
+          <option value="1" selected>k = 1 (标准不确定度)</option>
+          <option value="2">k = 2 (扩展, ≈95%)</option>
+          <option value="3">k = 3 (扩展, ≈99.7%)</option>
+          <option value="custom">自定义</option>
+        </select>
+        <input id="coverageKCustom" type="text" class="num-input" style="width:72px;display:none" value="2" aria-label="自定义包含因子 k"/>
+      </div>
+    </div>
+
+    <!-- ==================== 1. A 类不确定度 ==================== -->
+    <section class="panel" id="atypePanel" data-section="single">
+      <h3>1. 单个物理量的 A 类不确定度计算</h3>
+      <div class="small">支持坏值检测（Grubbs / 3σ 准则）与小样本 <i>t</i> 分布修正因子。计算完成后可智能合并填入多分量合成表格。</div>
+      <div class="three-col" style="margin-top:10px">
         <div>
           <label class="smallish" for="a_name">物理量名称（必须）</label>
           <input id="a_name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 L"/>
         </div>
         <div>
           <label class="smallish" for="a_n">测量次数 n（整数 &ge;2，可选）</label>
-          <input id="a_n" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="a_n_hint" placeholder="例如 5"/>
+          <input id="a_n" type="text" class="num-input" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="a_n_hint" placeholder="留空则按实际个数"/>
           <div class="preview-hint" id="a_n_hint"></div>
         </div>
+        <div>
+          <label class="smallish" for="a_tmode"><i>t</i> 分布修正因子 <i>t<sub>p</sub></i></label>
+          <select id="a_tmode">
+            <option value="none" selected>不乘 t 因子 (t = 1，标准 uA = s/&radic;n)</option>
+            <option value="0.683">p = 0.683 (1σ 置信度)</option>
+            <option value="0.95">p = 0.95 (95% 置信度)</option>
+          </select>
+        </div>
+      </div>
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label class="smallish" for="a_outlier">粗大误差（坏值）检验</label>
+          <select id="a_outlier">
+            <option value="none" selected>不检验</option>
+            <option value="grubbs">Grubbs 准则 (α = 0.05，推荐 n = 3~30)</option>
+            <option value="3sigma">3σ（拉依达）准则</option>
+          </select>
+        </div>
+        <div></div>
       </div>
       <div class="field">
-        <label class="smallish" for="a_values">各次测量值（支持科学计数法，空格/逗号/换行分隔）</label>
+        <label class="smallish" for="a_values">各次测量值（空格 / 逗号 / 分号 / 换行分隔，支持科学计数法）</label>
         <textarea id="a_values" autocomplete="off" spellcheck="false" aria-describedby="a_values_hint" placeholder="例如 1.234 1.236 1.233 1.235 1.234"></textarea>
         <div class="preview-hint" id="a_values_hint"></div>
       </div>
@@ -360,21 +550,52 @@
         <button id="clearA" type="button" class="secondary" data-icon="close"><span>清空</span></button>
       </div>
       <div class="result-inline" id="aResult" role="region" aria-label="A 类不确定度计算结果"></div>
-    </div>
+    </section>
 
-    <!-- B 类不确定度计算面板 -->
-    <div class="panel" id="btypePanel">
-      <h3>单个物理量的 B 类不确定度（由仪器 delta 计算）</h3>
-      <div class="small">输入物理量名称和仪器不确定度 delta，按矩形分布假定 <i>u<sub>B</sub></i> = &Delta;/&radic;3 计算并显示。</div>
-      <div class="two-col" style="margin-top:10px">
+    <!-- ==================== 2. B 类不确定度 ==================== -->
+    <section class="panel" id="btypePanel" data-section="single">
+      <h3>2. 单个物理量的 B 类不确定度（仪器误差 &Delta;）</h3>
+      <div class="small">内置常见实验仪器 &Delta;<sub>仪</sub> 预设，支持矩形、三角、正态分布及自定义包含因子 <i>C</i>（<i>u<sub>B</sub></i> = &Delta; / <i>C</i>）。</div>
+      <div class="three-col" style="margin-top:10px">
         <div>
           <label class="smallish" for="b_name">物理量名称（必须）</label>
-          <input id="b_name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 ΔT"/>
+          <input id="b_name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 L 或 ΔT"/>
         </div>
         <div>
-          <label class="smallish" for="b_delta">仪器不确定度 delta（支持科学计数法）</label>
-          <input id="b_delta" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="b_delta_hint" placeholder="例如 0.1 或 1e-3"/>
+          <label class="smallish" for="b_preset">常见仪器预设（可选）</label>
+          <select id="b_preset">
+            <option value="">-- 手动输入 --</option>
+            <option value="0.0005">米尺 / 钢直尺 (0.5 mm = 5e-4 m)</option>
+            <option value="0.00002">游标卡尺 50分度 (0.02 mm = 2e-5 m)</option>
+            <option value="0.00005">游标卡尺 20分度 (0.05 mm = 5e-5 m)</option>
+            <option value="0.000004">螺旋测微器 / 千分尺 (0.004 mm = 4e-6 m)</option>
+            <option value="0.000005">读数显微镜 (0.005 mm = 5e-6 m)</option>
+            <option value="0.00002">物理天平 (0.02 g = 2e-5 kg)</option>
+            <option value="0.000001">电子天平 1mg (1e-6 kg)</option>
+            <option value="0.01">数字秒表 (0.01 s)</option>
+            <option value="0.1">机械停表 (0.1 s)</option>
+            <option value="0.000290888">分光计 1' 角分 (2.90888e-4 rad)</option>
+          </select>
+        </div>
+        <div>
+          <label class="smallish" for="b_dist">概率分布类型</label>
+          <select id="b_dist">
+            <option value="rect" selected>矩形 / 均匀分布 (C = &radic;3)</option>
+            <option value="tri">三角分布 (C = &radic;6)</option>
+            <option value="norm3">正态分布 3σ (C = 3)</option>
+            <option value="custom">自定义因子 C</option>
+          </select>
+        </div>
+      </div>
+      <div class="two-col" style="margin-top:8px">
+        <div>
+          <label class="smallish" for="b_delta">仪器极限误差 &Delta;（非负数，支持科学计数法）</label>
+          <input id="b_delta" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="b_delta_hint" placeholder="例如 0.00002 或 2e-5"/>
           <div class="preview-hint" id="b_delta_hint"></div>
+        </div>
+        <div id="b_custom_wrap" style="display:none">
+          <label class="smallish" for="b_custom_c">自定义包含因子 C（&gt; 0）</label>
+          <input id="b_custom_c" type="text" class="num-input" value="2" placeholder="例如 2"/>
         </div>
       </div>
       <div class="controls">
@@ -382,31 +603,31 @@
         <button id="clearB" type="button" class="secondary" data-icon="close"><span>清空</span></button>
       </div>
       <div class="result-inline" id="bResult" role="region" aria-label="B 类不确定度计算结果"></div>
-    </div>
+    </section>
 
-    <!-- 手动合成某物理量不确定度面板 -->
-    <div class="panel" id="manualPanel">
-      <h3>手动合成单个物理量的不确定度（A + B 合成）</h3>
-      <div class="small">手动输入物理量名称、<i>u<sub>A</sub></i>、<i>u<sub>B</sub></i>（可选测量值 <i>x</i> 用于计算相对不确定度），程序计算 <i>u</i> = &radic;(<i>u<sub>A</sub></i><sup>2</sup> + <i>u<sub>B</sub></i><sup>2</sup>) 并显示相对不确定度（若提供 <i>x</i>）。</div>
+    <!-- ==================== 3. 手动 A+B 合成 ==================== -->
+    <section class="panel" id="manualPanel" data-section="single">
+      <h3>3. 手动合成单个物理量的不确定度（A + B 合成）</h3>
+      <div class="small">计算 <i>u</i> = &radic;(<i>u<sub>A</sub></i><sup>2</sup> + <i>u<sub>B</sub></i><sup>2</sup>)，并提供规范修约表达与相对不确定度。</div>
       <div class="two-col" style="margin-top:10px">
         <div>
           <label class="smallish" for="m_name">物理量名称（必须）</label>
           <input id="m_name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 L"/>
         </div>
         <div>
-          <label class="smallish" for="m_x">测量值 x（可选，用于计算相对不确定度）</label>
+          <label class="smallish" for="m_x">测量值 x（可选，用于计算相对不确定度与规范结果）</label>
           <input id="m_x" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="m_x_hint" placeholder="例如 0.123 或 1.23e-1"/>
           <div class="preview-hint" id="m_x_hint"></div>
         </div>
       </div>
-      <div class="two-col" style="margin-top:10px">
+      <div class="two-col" style="margin-top:8px">
         <div>
-          <label class="smallish" for="m_uA">类型 A 不确定度 uA</label>
+          <label class="smallish" for="m_uA">类型 A 不确定度 uA（&ge; 0）</label>
           <input id="m_uA" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="m_uA_hint" placeholder="例如 0.002"/>
           <div class="preview-hint" id="m_uA_hint"></div>
         </div>
         <div>
-          <label class="smallish" for="m_uB">类型 B 不确定度 uB</label>
+          <label class="smallish" for="m_uB">类型 B 不确定度 uB（&ge; 0）</label>
           <input id="m_uB" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false" aria-describedby="m_uB_hint" placeholder="例如 0.001"/>
           <div class="preview-hint" id="m_uB_hint"></div>
         </div>
@@ -416,19 +637,45 @@
         <button id="clearM" type="button" class="secondary" data-icon="close"><span>清空</span></button>
       </div>
       <div class="result-inline" id="mResult" role="region" aria-label="手动合成结果"></div>
-    </div>
+    </section>
 
-    <!-- 合成不确定度表格面板 -->
-    <div class="panel">
-      <h3>多分量合成不确定度</h3>
-      <div class="small">每一行是一个分量。可拖动左侧手柄排序，也可勾选后使用“上移 / 下移”按钮调整顺序。</div>
+    <!-- ==================== 4. 多分量合成（幂函数 + 通用公式） ==================== -->
+    <section class="panel" id="multiPanel" data-section="multi">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">4. 多分量合成不确定度（间接测量）</h3>
+        <div class="mode-switch" role="group" aria-label="合成计算模式">
+          <button id="modePowerBtn" class="active" type="button">幂函数模式 (&prod; x<sub>i</sub><sup>c<sub>i</sub></sup>)</button>
+          <button id="modeFormulaBtn" type="button">通用公式模式 (自动偏导)</button>
+        </div>
+      </div>
+      <div class="small" style="margin-top:6px" id="multiModeDesc">
+        幂函数模式：适用于 <i>f</i> = &prod; <i>x<sub>i</sub><sup>c<sub>i</sub></sup></i>，每行填入分量值、<i>u<sub>A</sub></i>、<i>u<sub>B</sub></i> 和幂次系数 <i>c<sub>i</sub></i>。
+      </div>
+
+      <!-- 通用公式输入区 -->
+      <div class="formula-box" id="formulaBox" style="display:none">
+        <label class="smallish" for="formulaInput">间接测量公式 <i>f</i> = （支持 <code>+ - * / ^ ( )</code>、常量 <code>pi, e</code>、函数 <code>sin, cos, tan, asin, acos, atan, sqrt, abs, ln, log10, exp</code>）</label>
+        <div class="formula-input-row">
+          <input id="formulaInput" type="text" autocomplete="off" spellcheck="false" placeholder="例如 sin((A + dm)/2) / sin(A/2)  或  4 * pi^2 * L / T^2"/>
+          <button id="extractVarsBtn" type="button" class="secondary">提取变量到表格</button>
+        </div>
+        <div class="preview-hint" id="formulaHint"></div>
+        <div class="chip-list" id="formulaVarsChips"></div>
+      </div>
 
       <div class="controls">
         <button id="addRow" type="button" data-icon="plus"><span>增加行</span></button>
         <button id="delRow" type="button" class="secondary" data-icon="trash"><span>删除选中行</span></button>
         <button id="moveUp" type="button" class="secondary" data-icon="up"><span>上移</span></button>
         <button id="moveDown" type="button" class="secondary" data-icon="down"><span>下移</span></button>
-        <button id="fillSample" type="button" class="secondary"><span>示例（3 行）</span></button>
+        <select id="templateSelect" aria-label="载入实验预设模板" style="width:auto;min-height:38px">
+          <option value="">载入示例 / 实验模板...</option>
+          <option value="sample3">基础示例（3行幂函数 Q, L, A）</option>
+          <option value="pendulum">单摆测重力加速度 g = 4π²L / T²</option>
+          <option value="young">拉伸法测杨氏模量 E = 4mgL / (πd²ΔL)</option>
+          <option value="prism">分光计测三棱镜折射率 n = sin((A+dm)/2)/sin(A/2)</option>
+          <option value="lens">薄透镜成像测焦距 f = 1 / (1/u + 1/v)</option>
+        </select>
         <button id="clear" type="button" class="secondary" data-icon="trash"><span>清空表格</span></button>
       </div>
 
@@ -442,7 +689,7 @@
               <th scope="col">测量值 <i>x</i></th>
               <th scope="col"><i>u<sub>A</sub></i></th>
               <th scope="col"><i>u<sub>B</sub></i></th>
-              <th scope="col">系数 coeff（默认 1）</th>
+              <th scope="col" class="coeff-col">系数 coeff（默认 1）</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -450,37 +697,731 @@
       </div>
 
       <div class="controls tight">
-        <label for="fVal" style="font-weight:600">主物理量 <i>f</i>：</label>
-        <input id="fVal" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false"
-               aria-describedby="fVal_hint" placeholder="例如 1.23e2"
-               style="width:min(200px,100%)"/>
-        <div class="preview-hint" id="fVal_hint" style="margin-top:0;min-width:120px"></div>
+        <div id="fValWrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <label for="fVal" style="font-weight:600">主物理量 <i>f</i>：</label>
+          <input id="fVal" type="text" class="num-input" inputmode="text" autocomplete="off" spellcheck="false"
+                 aria-describedby="fVal_hint" placeholder="例如 1.23e2" style="width:min(200px,100%)"/>
+          <div class="preview-hint" id="fVal_hint" style="margin-top:0;min-width:100px"></div>
+        </div>
         <button id="compute" type="button">计算合成不确定度</button>
       </div>
-    </div>
 
-    <!-- 计算结果区 -->
-    <div class="result is-empty" id="resultArea">结果将在此显示。</div>
-    <div class="result-actions" id="resultActions" style="display:none">
-      <button class="copy-btn" id="copyResult" type="button" data-icon="copy"><span class="btn-label">复制结果</span></button>
-      <button class="secondary" id="clearResult" type="button" data-icon="close"><span>清除结果</span></button>
-    </div>
-
-    <!-- 计算历史面板 -->
-    <div class="panel" id="historyPanel" style="display:none">
-      <h3 data-icon="history">计算历史</h3>
-      <div id="historyList"></div>
-      <div class="history-actions">
-        <button id="clearHistory" type="button" class="secondary" data-icon="trash"><span>清空历史</span></button>
+      <!-- 计算结果区 -->
+      <div class="result is-empty" id="resultArea">结果将在此显示。</div>
+      <div class="result-actions" id="resultActions" style="display:none">
+        <button class="copy-btn" id="copyResult" type="button" data-icon="copy"><span class="btn-label">复制结果 (TSV)</span></button>
+        <button class="secondary" id="copyLatex" type="button" data-icon="copy"><span>复制 LaTeX</span></button>
+        <button class="secondary" id="copyMarkdown" type="button" data-icon="copy"><span>复制 Markdown</span></button>
+        <button class="secondary" id="clearResult" type="button" data-icon="close"><span>清除结果</span></button>
       </div>
-    </div>
+    </section>
+
+    <!-- ==================== 5. 逐差法 ==================== -->
+    <section class="panel" id="diffPanel" data-section="diff">
+      <h3>5. 逐差法数据处理（偶数个等间隔测量）</h3>
+      <div class="small">适用于拉伸法测杨氏模量、牛顿环、迈克尔逊干涉仪等实验。输入 2<i>m</i> 个有序测量值，自动配对 &Delta;<i>x<sub>i</sub></i> = <i>x<sub>i+m</sub></i> &minus; <i>x<sub>i</sub></i> 并计算单间隔均值与不确定度。</div>
+      <div class="two-col" style="margin-top:10px">
+        <div>
+          <label class="smallish" for="d_name">物理量名称</label>
+          <input id="d_name" type="text" value="ΔL" autocomplete="off" spellcheck="false" placeholder="例如 ΔL"/>
+        </div>
+        <div>
+          <label class="smallish" for="d_delta">仪器极限误差 &Delta;<sub>仪</sub>（可选，按矩形分布合成 uB）</label>
+          <input id="d_delta" type="text" class="num-input" autocomplete="off" spellcheck="false" placeholder="可选，例如 0.00005"/>
+        </div>
+      </div>
+      <div class="field">
+        <label class="smallish" for="d_values">有序测量值 x<sub>1</sub>, x<sub>2</sub>, ..., x<sub>2m</sub>（偶数个，至少 4 个）</label>
+        <textarea id="d_values" autocomplete="off" spellcheck="false" placeholder="例如 1.02 2.05 3.06 4.08 5.11 6.13 7.15 8.16"></textarea>
+        <div class="preview-hint" id="d_values_hint"></div>
+      </div>
+      <div class="controls">
+        <button id="computeDiff" type="button">逐差法计算</button>
+        <button id="fillDiffSample" type="button" class="secondary">载入示例 (8组)</button>
+        <button id="clearDiff" type="button" class="secondary" data-icon="close"><span>清空</span></button>
+      </div>
+      <div class="result-inline" id="diffResult" role="region" aria-label="逐差法计算结果"></div>
+    </section>
+
+    <!-- ==================== 6. 一元线性回归 ==================== -->
+    <section class="panel" id="linregPanel" data-section="linreg">
+      <h3>6. 一元线性回归（最小二乘法拟合 y = kx + b）</h3>
+      <div class="small">每行输入一对 <code>x y</code> 或 <code>x, y</code>（可直接从 Excel 复制两列粘贴），自动计算斜率 <i>k</i>、截距 <i>b</i>、相关系数 <i>r</i>、<i>u<sub>k</sub></i>、<i>u<sub>b</sub></i> 并生成可下载的 SVG 拟合图。</div>
+      <div class="two-col" style="margin-top:10px">
+        <div>
+          <label class="smallish" for="lr_xlabel">横轴名称 (x)</label>
+          <input id="lr_xlabel" type="text" value="x" autocomplete="off" spellcheck="false"/>
+        </div>
+        <div>
+          <label class="smallish" for="lr_ylabel">纵轴名称 (y)</label>
+          <input id="lr_ylabel" type="text" value="y" autocomplete="off" spellcheck="false"/>
+        </div>
+      </div>
+      <div class="field">
+        <label class="smallish" for="lr_pairs">数据对（每行一对 x y，至少 3 组）</label>
+        <textarea id="lr_pairs" autocomplete="off" spellcheck="false" placeholder="1.0  2.12&#10;2.0  4.05&#10;3.0  6.18&#10;4.0  8.09&#10;5.0  10.21"></textarea>
+        <div class="preview-hint" id="lr_pairs_hint"></div>
+      </div>
+      <div class="controls">
+        <button id="computeLR" type="button">线性回归拟合</button>
+        <button id="fillLRSample" type="button" class="secondary">载入示例 (6组)</button>
+        <button id="clearLR" type="button" class="secondary" data-icon="close"><span>清空</span></button>
+      </div>
+      <div class="result-inline" id="lrResult" role="region" aria-label="一元线性回归计算结果"></div>
+    </section>
+
+    <!-- ==================== 7. 计算历史 ==================== -->
+    <section class="panel" id="historyPanel" data-section="history">
+      <h3 data-icon="history">计算历史（自动本地保存，最多 50 条）</h3>
+      <div id="historyList"><div class="small">暂无计算历史。完成多分量合成计算后将自动记录在此。</div></div>
+      <div class="history-actions">
+        <button id="clearHistory" type="button" class="danger" data-icon="trash"><span>清空历史</span></button>
+      </div>
+    </section>
   </div>
 
+<!-- ==================== 纯数学与物理计算引擎（零依赖，可被单测直接加载） ==================== -->
+<script id="uncertainty-engine">
+(function(root){
+  "use strict";
+
+  // Grubbs 临界值表 (双侧 α = 0.05, n = 3..30)
+  var GRUBBS_005 = {
+    3:1.153, 4:1.463, 5:1.672, 6:1.822, 7:1.938, 8:2.032, 9:2.110, 10:2.176,
+    11:2.234, 12:2.285, 13:2.331, 14:2.371, 15:2.409, 16:2.443, 17:2.475,
+    18:2.504, 19:2.532, 20:2.557, 21:2.580, 22:2.603, 23:2.624, 24:2.644,
+    25:2.663, 26:2.681, 27:2.698, 28:2.714, 29:2.730, 30:2.745
+  };
+
+  // t 分布因子表 (自由度 ν = n - 1)
+  var T_TABLE = {
+    '0.683': {
+      1:1.84, 2:1.32, 3:1.20, 4:1.14, 5:1.11, 6:1.09, 7:1.08, 8:1.07, 9:1.06, 10:1.05,
+      11:1.05, 12:1.04, 13:1.04, 14:1.04, 15:1.03, 16:1.03, 17:1.03, 18:1.03, 19:1.03, 20:1.03,
+      25:1.02, 30:1.02, 40:1.01, 60:1.01, 120:1.00
+    },
+    '0.95': {
+      1:12.71, 2:4.30, 3:3.18, 4:2.78, 5:2.57, 6:2.45, 7:2.36, 8:2.31, 9:2.26, 10:2.23,
+      11:2.20, 12:2.18, 13:2.16, 14:2.14, 15:2.13, 16:2.12, 17:2.11, 18:2.10, 19:2.09, 20:2.09,
+      25:2.06, 30:2.04, 40:2.02, 60:2.00, 120:1.98
+    }
+  };
+
+  function getTFactor(pStr, df) {
+    if (!pStr || pStr === 'none') return 1;
+    var tbl = T_TABLE[pStr];
+    if (!tbl || df < 1) return 1;
+    if (tbl[df] !== undefined) return tbl[df];
+    var keys = Object.keys(tbl).map(Number).sort(function(a,b){return a-b;});
+    if (df >= keys[keys.length - 1]) return pStr === '0.95' ? 1.96 : 1.00;
+    for (var i = 0; i < keys.length - 1; i++) {
+      if (df > keys[i] && df < keys[i+1]) {
+        var frac = (df - keys[i]) / (keys[i+1] - keys[i]);
+        return tbl[keys[i]] + frac * (tbl[keys[i+1]] - tbl[keys[i]]);
+      }
+    }
+    return 1;
+  }
+
+  function parseNum(s) {
+    if (typeof s !== 'string') s = '' + s;
+    s = s.trim();
+    if (s === '') return NaN;
+    var v = Number(s);
+    return Number.isFinite(v) ? v : NaN;
+  }
+
+  function parseStrictInt(s) {
+    if (typeof s !== 'string') s = '' + s;
+    s = s.trim();
+    if (!/^[+-]?\d+$/.test(s)) return NaN;
+    var v = Number(s);
+    return Number.isSafeInteger(v) ? v : NaN;
+  }
+
+  function fmtSci12(v) {
+    if (!Number.isFinite(v)) return String(v);
+    return Number(v).toExponential(12);
+  }
+
+  function fmtCompact(v, sig) {
+    if (!Number.isFinite(v)) return String(v);
+    if (v === 0) return '0';
+    return Number(v.toPrecision(sig || 6)).toString();
+  }
+
+  // ==================== 有效数字修约与标准表达 ====================
+  function roundHalfToEven(val) {
+    var fl = Math.floor(val);
+    var diff = val - fl;
+    if (Math.abs(diff - 0.5) < 1e-12) {
+      return (fl % 2 === 0) ? fl : fl + 1;
+    }
+    return Math.round(val);
+  }
+
+  function roundUncertainty(u, sigMode, rule) {
+    sigMode = sigMode || 'auto';
+    rule = rule || 'ceil';
+    if (!Number.isFinite(u) || u <= 0) {
+      return { rounded: 0, placeExp: 0, sigFigs: 1, str: '0' };
+    }
+    var exp = Math.floor(Math.log10(u));
+    var mantissa = u / Math.pow(10, exp);
+    var firstDigit = Math.floor(mantissa + 1e-12);
+    var sig = (sigMode === '1') ? 1 : (sigMode === '2') ? 2 : (firstDigit <= 2 ? 2 : 1);
+
+    var placeExp = exp - (sig - 1);
+    var scale = Math.pow(10, placeExp);
+    var scaled = u / scale;
+    var roundedInt;
+    if (rule === 'ceil') {
+      // 防止浮点误差如 2.0000000000000004 被误进位
+      roundedInt = Math.ceil(scaled - 1e-10);
+    } else {
+      roundedInt = roundHalfToEven(scaled);
+    }
+    // 处理进位溢出（例如 9.9 -> 10 时需保持有效位数一致）
+    var limit = Math.pow(10, sig);
+    if (roundedInt >= limit) {
+      roundedInt = Math.round(roundedInt / 10);
+      placeExp += 1;
+      scale = Math.pow(10, placeExp);
+      // 若自动模式原本是 1 位，进位后首位变为 1，仍按进位后的位权对齐
+    }
+    var roundedVal = roundedInt * scale;
+    return {
+      rounded: roundedVal,
+      placeExp: placeExp,
+      sigFigs: sig,
+      roundedInt: roundedInt
+    };
+  }
+
+  function formatAlignedResult(x, u, opts) {
+    opts = opts || {};
+    var sigMode = opts.sigFigs || 'auto';
+    var rule = opts.roundRule || 'ceil';
+    if (!Number.isFinite(x) || !Number.isFinite(u)) {
+      return { text: String(x) + ' ± ' + String(u), latex: String(x) + ' \\pm ' + String(u), xStr: String(x), uStr: String(u), relPct: 'N/A' };
+    }
+    var relPct = (Math.abs(x) > 0) ? ((u / Math.abs(x)) * 100).toPrecision(2) + '%' : 'N/A';
+    if (u <= 0) {
+      var xs = fmtCompact(x, 6);
+      return { text: xs + ' ± 0', latex: xs + ' \\pm 0', xStr: xs, uStr: '0', relPct: '0%' };
+    }
+    var ru = roundUncertainty(u, sigMode, rule);
+    var p = ru.placeExp;
+    var scale = Math.pow(10, p);
+    var xRounded = roundHalfToEven(x / scale) * scale;
+
+    var maxAbs = Math.max(Math.abs(xRounded), ru.rounded);
+    var leadExp = maxAbs > 0 ? Math.floor(Math.log10(maxAbs)) : 0;
+
+    // 决定是否使用公共科学计数法：数量级 >= 4 或 <= -3 时统一提公共 10^leadExp
+    var useSci = (leadExp >= 4 || leadExp <= -3);
+    if (useSci) {
+      var decs = Math.max(0, leadExp - p);
+      var xMant = (xRounded / Math.pow(10, leadExp)).toFixed(decs);
+      var uMant = (ru.rounded / Math.pow(10, leadExp)).toFixed(decs);
+      var text = '(' + xMant + ' ± ' + uMant + ') × 10^' + leadExp;
+      var latex = '(' + xMant + ' \\pm ' + uMant + ') \\times 10^{' + leadExp + '}';
+      return { text: text, latex: latex, xStr: xMant + 'e' + leadExp, uStr: uMant + 'e' + leadExp, relPct: relPct, roundedU: ru.rounded, roundedX: xRounded };
+    } else {
+      var decimals = Math.max(0, -p);
+      var xFixed = xRounded.toFixed(decimals);
+      var uFixed = ru.rounded.toFixed(decimals);
+      return {
+        text: xFixed + ' ± ' + uFixed,
+        latex: xFixed + ' \\pm ' + uFixed,
+        xStr: xFixed,
+        uStr: uFixed,
+        relPct: relPct,
+        roundedU: ru.rounded,
+        roundedX: xRounded
+      };
+    }
+  }
+
+  // ==================== A 类不确定度 + 坏值检验 ====================
+  function computeAType(nums, opts) {
+    opts = opts || {};
+    if (!Array.isArray(nums) || nums.length < 2) {
+      throw new Error('A 类不确定度计算至少需要 2 个有效测量值');
+    }
+    var m = nums.length;
+    var sum = 0;
+    for (var i = 0; i < m; i++) sum += nums[i];
+    var mean = sum / m;
+    var s2 = 0;
+    for (var j = 0; j < m; j++) {
+      var d = nums[j] - mean;
+      s2 += d * d;
+    }
+    var s = Math.sqrt(s2 / (m - 1));
+    var tFactor = getTFactor(opts.tMode || 'none', m - 1);
+    var uA_raw = s / Math.sqrt(m);
+    var uA = tFactor * uA_raw;
+
+    var outlierMode = opts.outlierMode || 'none';
+    var outlierIndices = [];
+    var outlierCriterion = null;
+    if (outlierMode !== 'none' && s > 0) {
+      if (outlierMode === 'grubbs') {
+        var gCrit = GRUBBS_005[m] || (m > 30 ? 2.9 : null);
+        if (gCrit) {
+          outlierCriterion = 'Grubbs G_crit(n=' + m + ', α=0.05) = ' + gCrit;
+          var maxG = -1, maxIdx = -1;
+          for (var k = 0; k < m; k++) {
+            var gVal = Math.abs(nums[k] - mean) / s;
+            if (gVal > maxG) { maxG = gVal; maxIdx = k; }
+          }
+          if (maxG > gCrit) outlierIndices.push(maxIdx);
+        }
+      } else if (outlierMode === '3sigma') {
+        outlierCriterion = '3σ = ' + fmtCompact(3 * s, 5);
+        for (var q = 0; q < m; q++) {
+          if (Math.abs(nums[q] - mean) > 3 * s) outlierIndices.push(q);
+        }
+      }
+    }
+
+    var devs = nums.map(function(v, idx) {
+      return { idx: idx + 1, value: v, dev: v - mean, isOutlier: outlierIndices.indexOf(idx) !== -1 };
+    });
+
+    return {
+      n: m, mean: mean, s: s, tFactor: tFactor, uA_raw: uA_raw, uA: uA,
+      devs: devs, outlierIndices: outlierIndices, outlierCriterion: outlierCriterion
+    };
+  }
+
+  // ==================== B 类不确定度 ====================
+  function computeBType(delta, distType, customC) {
+    if (!Number.isFinite(delta) || delta < 0) {
+      throw new Error('仪器极限误差 Δ 必须为非负数');
+    }
+    var C, formulaText, latexDenom;
+    if (distType === 'tri') {
+      C = Math.sqrt(6); formulaText = 'Δ / √6'; latexDenom = '\\sqrt{6}';
+    } else if (distType === 'norm3') {
+      C = 3; formulaText = 'Δ / 3'; latexDenom = '3';
+    } else if (distType === 'custom') {
+      if (!Number.isFinite(customC) || customC <= 0) throw new Error('自定义包含因子 C 必须大于 0');
+      C = customC; formulaText = 'Δ / ' + customC; latexDenom = String(customC);
+    } else {
+      C = Math.sqrt(3); formulaText = 'Δ / √3'; latexDenom = '\\sqrt{3}';
+    }
+    return { delta: delta, C: C, uB: delta / C, formulaText: formulaText, latexDenom: latexDenom };
+  }
+
+  // ==================== 安全数学表达式解析器（递归下降，无 eval） ====================
+  var CONSTS = { pi: Math.PI, PI: Math.PI, e: Math.E, E: Math.E };
+  var FUNCS = {
+    sin: Math.sin, cos: Math.cos, tan: Math.tan,
+    asin: Math.asin, acos: Math.acos, atan: Math.atan,
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
+    sqrt: Math.sqrt, abs: Math.abs,
+    ln: Math.log, log: Math.log, log10: Math.log10, exp: Math.exp
+  };
+
+  function tokenizeExpr(expr) {
+    var tokens = [];
+    var i = 0, len = expr.length;
+    while (i < len) {
+      var ch = expr[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if ((ch >= '0' && ch <= '9') || (ch === '.' && i + 1 < len && expr[i+1] >= '0' && expr[i+1] <= '9')) {
+        var start = i;
+        while (i < len && ((expr[i] >= '0' && expr[i] <= '9') || expr[i] === '.')) i++;
+        if (i < len && (expr[i] === 'e' || expr[i] === 'E')) {
+          var save = i;
+          i++;
+          if (i < len && (expr[i] === '+' || expr[i] === '-')) i++;
+          if (i < len && expr[i] >= '0' && expr[i] <= '9') {
+            while (i < len && expr[i] >= '0' && expr[i] <= '9') i++;
+          } else {
+            i = save;
+          }
+        }
+        var num = Number(expr.slice(start, i));
+        if (!Number.isFinite(num)) throw new Error('无效数字: ' + expr.slice(start, i));
+        tokens.push({ type: 'num', value: num });
+        continue;
+      }
+      if (/[A-Za-z_\u0370-\u03FF]/.test(ch)) {
+        var idStart = i;
+        while (i < len && /[A-Za-z0-9_\u0370-\u03FF]/.test(expr[i])) i++;
+        tokens.push({ type: 'id', value: expr.slice(idStart, i) });
+        continue;
+      }
+      if ('+-*/^(),'.indexOf(ch) !== -1) {
+        tokens.push({ type: 'op', value: ch });
+        i++;
+        continue;
+      }
+      throw new Error('公式包含无法识别的字符: ' + ch);
+    }
+    return tokens;
+  }
+
+  function parseFormula(expr) {
+    var cleaned = (expr || '').trim().replace(/^[^=]+=\s*/, '');
+    if (!cleaned) throw new Error('公式不能为空');
+    var tokens = tokenizeExpr(cleaned);
+    var pos = 0;
+    var varsSet = {};
+    var varsList = [];
+
+    function peek() { return tokens[pos] || null; }
+    function consume() { return tokens[pos++]; }
+
+    function parseAddSub() {
+      var node = parseMulDiv();
+      while (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+        var op = consume().value;
+        var right = parseMulDiv();
+        node = { type: 'bin', op: op, left: node, right: right };
+      }
+      return node;
+    }
+
+    function parseMulDiv() {
+      var node = parseUnary();
+      while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/')) {
+        var op = consume().value;
+        var right = parseUnary();
+        node = { type: 'bin', op: op, left: node, right: right };
+      }
+      return node;
+    }
+
+    function parseUnary() {
+      if (peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')) {
+        var op = consume().value;
+        var operand = parseUnary();
+        return op === '-' ? { type: 'neg', arg: operand } : operand;
+      }
+      return parsePower();
+    }
+
+    function parsePower() {
+      var base = parsePrimary();
+      if (peek() && peek().type === 'op' && peek().value === '^') {
+        consume();
+        var exp = parseUnary(); // 右结合
+        return { type: 'bin', op: '^', left: base, right: exp };
+      }
+      return base;
+    }
+
+    function parsePrimary() {
+      var tok = peek();
+      if (!tok) throw new Error('公式意外结束');
+      if (tok.type === 'num') {
+        consume();
+        return { type: 'num', value: tok.value };
+      }
+      if (tok.type === 'id') {
+        consume();
+        if (peek() && peek().type === 'op' && peek().value === '(') {
+          consume(); // '('
+          var args = [];
+          if (!peek() || !(peek().type === 'op' && peek().value === ')')) {
+            args.push(parseAddSub());
+            while (peek() && peek().type === 'op' && peek().value === ',') {
+              consume();
+              args.push(parseAddSub());
+            }
+          }
+          if (!peek() || peek().value !== ')') throw new Error('函数 ' + tok.value + ' 缺少右括号 )');
+          consume();
+          if (tok.value !== 'pow' && !FUNCS[tok.value]) {
+            throw new Error('不支持的函数: ' + tok.value);
+          }
+          return { type: 'call', fn: tok.value, args: args };
+        }
+        if (CONSTS[tok.value] !== undefined) {
+          return { type: 'num', value: CONSTS[tok.value] };
+        }
+        if (!varsSet[tok.value]) {
+          varsSet[tok.value] = true;
+          varsList.push(tok.value);
+        }
+        return { type: 'var', name: tok.value };
+      }
+      if (tok.type === 'op' && tok.value === '(') {
+        consume();
+        var inner = parseAddSub();
+        if (!peek() || peek().value !== ')') throw new Error('括号不匹配，缺少 )');
+        consume();
+        return inner;
+      }
+      throw new Error('公式语法错误，位于: ' + tok.value);
+    }
+
+    var ast = parseAddSub();
+    if (pos < tokens.length) {
+      throw new Error('公式末尾存在多余符号: ' + tokens[pos].value);
+    }
+
+    function evalNode(node, env) {
+      switch (node.type) {
+        case 'num': return node.value;
+        case 'var':
+          if (env[node.name] === undefined) throw new Error('缺少变量值: ' + node.name);
+          return env[node.name];
+        case 'neg': return -evalNode(node.arg, env);
+        case 'bin': {
+          var l = evalNode(node.left, env);
+          var r = evalNode(node.right, env);
+          if (node.op === '+') return l + r;
+          if (node.op === '-') return l - r;
+          if (node.op === '*') return l * r;
+          if (node.op === '/') return l / r;
+          if (node.op === '^') return Math.pow(l, r);
+          throw new Error('未知运算符: ' + node.op);
+        }
+        case 'call': {
+          var argVals = node.args.map(function(a){ return evalNode(a, env); });
+          if (node.fn === 'pow') {
+            if (argVals.length !== 2) throw new Error('pow(a, b) 需要 2 个参数');
+            return Math.pow(argVals[0], argVals[1]);
+          }
+          if (argVals.length !== 1) throw new Error(node.fn + '() 需要 1 个参数');
+          return FUNCS[node.fn](argVals[0]);
+        }
+      }
+    }
+
+    return {
+      expr: cleaned,
+      vars: varsList,
+      evaluate: function(env) {
+        var res = evalNode(ast, env);
+        if (!Number.isFinite(res)) throw new Error('公式计算结果非有限实数（可能存在除零或定义域越界）');
+        return res;
+      }
+    };
+  }
+
+  // 高精度中心差分 + Richardson 外推计算偏导 ∂f/∂x_i
+  function numericalPartial(compiled, env, varName) {
+    var x0 = env[varName];
+    var h = Math.max(Math.abs(x0) * 1e-5, 1e-7);
+    var envPlus = Object.assign({}, env);
+    var envMinus = Object.assign({}, env);
+
+    envPlus[varName] = x0 + h;
+    envMinus[varName] = x0 - h;
+    var d1 = (compiled.evaluate(envPlus) - compiled.evaluate(envMinus)) / (2 * h);
+
+    var h2 = h / 2;
+    envPlus[varName] = x0 + h2;
+    envMinus[varName] = x0 - h2;
+    var d2 = (compiled.evaluate(envPlus) - compiled.evaluate(envMinus)) / (2 * h2);
+
+    var richardson = (4 * d2 - d1) / 3;
+    return Number.isFinite(richardson) ? richardson : d2;
+  }
+
+  // ==================== 多分量合成：幂函数模式 ====================
+  function computePowerSynthesis(items, fVal, kFactor) {
+    kFactor = (Number.isFinite(kFactor) && kFactor > 0) ? kFactor : 1;
+    var rows = [];
+    var rel2 = 0;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var ui = Math.sqrt(it.uA * it.uA + it.uB * it.uB);
+      var rawRel;
+      if (Math.abs(it.x) > 0) {
+        rawRel = ui / Math.abs(it.x);
+      } else {
+        rawRel = Math.abs(it.manualRel || 0);
+      }
+      var weightedRel = Math.abs(it.coeff) * rawRel;
+      var sq = weightedRel * weightedRel;
+      rel2 += sq;
+      rows.push({
+        name: it.name, x: it.x, uA: it.uA, uB: it.uB, coeff: it.coeff,
+        ui: ui, rawRel: rawRel, weightedRel: weightedRel, varianceShare: sq
+      });
+    }
+    var relTotal = Math.sqrt(rel2);
+    var uc = Math.abs(fVal) * relTotal;
+    var U = kFactor * uc;
+    for (var j = 0; j < rows.length; j++) {
+      rows[j].contribPct = rel2 > 0 ? (rows[j].varianceShare / rel2) * 100 : 0;
+    }
+    return {
+      mode: 'power', fVal: fVal, kFactor: kFactor,
+      uc: uc, U: U,
+      relTotal: Math.abs(fVal) > 0 ? (uc / Math.abs(fVal)) : NaN,
+      relExpanded: Math.abs(fVal) > 0 ? (U / Math.abs(fVal)) : NaN,
+      rows: rows
+    };
+  }
+
+  // ==================== 多分量合成：通用公式模式 ====================
+  function computeFormulaSynthesis(formulaStr, items, kFactor) {
+    kFactor = (Number.isFinite(kFactor) && kFactor > 0) ? kFactor : 1;
+    var compiled = parseFormula(formulaStr);
+    var env = {};
+    for (var i = 0; i < items.length; i++) {
+      env[items[i].name] = items[i].x;
+    }
+    for (var v = 0; v < compiled.vars.length; v++) {
+      if (env[compiled.vars[v]] === undefined) {
+        throw new Error('表格中缺少公式变量: ' + compiled.vars[v]);
+      }
+    }
+    var fVal = compiled.evaluate(env);
+    var rows = [];
+    var uc2 = 0;
+    for (var j = 0; j < items.length; j++) {
+      var it = items[j];
+      var ui = Math.sqrt(it.uA * it.uA + it.uB * it.uB);
+      var partial = (compiled.vars.indexOf(it.name) !== -1) ? numericalPartial(compiled, env, it.name) : 0;
+      var absContrib = Math.abs(partial) * ui;
+      var sq = absContrib * absContrib;
+      uc2 += sq;
+      rows.push({
+        name: it.name, x: it.x, uA: it.uA, uB: it.uB,
+        ui: ui, partial: partial, absContrib: absContrib, varianceShare: sq
+      });
+    }
+    var uc = Math.sqrt(uc2);
+    var U = kFactor * uc;
+    for (var r = 0; r < rows.length; r++) {
+      rows[r].contribPct = uc2 > 0 ? (rows[r].varianceShare / uc2) * 100 : 0;
+    }
+    return {
+      mode: 'formula', formula: compiled.expr, fVal: fVal, kFactor: kFactor,
+      uc: uc, U: U,
+      relTotal: Math.abs(fVal) > 0 ? (uc / Math.abs(fVal)) : NaN,
+      relExpanded: Math.abs(fVal) > 0 ? (U / Math.abs(fVal)) : NaN,
+      rows: rows
+    };
+  }
+
+  // ==================== 逐差法 ====================
+  function computeSuccessiveDiff(nums, deltaInst) {
+    if (!Array.isArray(nums) || nums.length < 4 || nums.length % 2 !== 0) {
+      throw new Error('逐差法需要偶数个测量值，且至少 4 个（如 6、8、10 个）');
+    }
+    var m = nums.length / 2;
+    var diffs = [];
+    var sum = 0;
+    for (var i = 0; i < m; i++) {
+      var d = nums[i + m] - nums[i];
+      diffs.push({ i: i + 1, xLow: nums[i], xHigh: nums[i + m], diff: d });
+      sum += d;
+    }
+    var meanDiff = sum / m; // 跨越 m 个间隔的平均值
+    var stepMean = meanDiff / m; // 单间隔平均值
+    var s2 = 0;
+    for (var j = 0; j < m; j++) {
+      var dev = diffs[j].diff - meanDiff;
+      s2 += dev * dev;
+    }
+    var sDiff = Math.sqrt(s2 / (m - 1));
+    var uADiff = sDiff / Math.sqrt(m);
+    var uAStep = uADiff / m;
+
+    var uBDiff = 0, uBStep = 0;
+    if (Number.isFinite(deltaInst) && deltaInst > 0) {
+      // Δx_i = x_{i+m} - x_i，单次仪器误差按 Δ/√3，相减合成 √2 * uB0 / √m 或直接 Δ/√3；高校教材多取 uB(Δx) = Δ/√3，单间隔 uB(d) = uB(Δx)/m
+      uBDiff = deltaInst / Math.sqrt(3);
+      uBStep = uBDiff / m;
+    }
+    var uDiff = Math.sqrt(uADiff * uADiff + uBDiff * uBDiff);
+    var uStep = Math.sqrt(uAStep * uAStep + uBStep * uBStep);
+    return {
+      n: nums.length, m: m, diffs: diffs,
+      meanDiff: meanDiff, stepMean: stepMean,
+      sDiff: sDiff, uADiff: uADiff, uAStep: uAStep,
+      uBDiff: uBDiff, uBStep: uBStep, uDiff: uDiff, uStep: uStep
+    };
+  }
+
+  // ==================== 一元线性回归（最小二乘法） ====================
+  function computeLinearRegression(pairs) {
+    if (!Array.isArray(pairs) || pairs.length < 3) {
+      throw new Error('一元线性回归（含不确定度评定）至少需要 3 组 (x, y) 数据');
+    }
+    var n = pairs.length;
+    var sx = 0, sy = 0;
+    for (var i = 0; i < n; i++) { sx += pairs[i].x; sy += pairs[i].y; }
+    var xBar = sx / n, yBar = sy / n;
+
+    var sxx = 0, syy = 0, sxy = 0;
+    for (var j = 0; j < n; j++) {
+      var dx = pairs[j].x - xBar;
+      var dy = pairs[j].y - yBar;
+      sxx += dx * dx;
+      syy += dy * dy;
+      sxy += dx * dy;
+    }
+    if (sxx === 0) throw new Error('所有 x 值相同，无法拟合直线');
+    var k = sxy / sxx;
+    var b = yBar - k * xBar;
+    var r = (syy > 0) ? (sxy / Math.sqrt(sxx * syy)) : (k === 0 ? 1 : 0);
+
+    var rss = 0;
+    var points = pairs.map(function(p, idx) {
+      var yHat = k * p.x + b;
+      var resid = p.y - yHat;
+      rss += resid * resid;
+      return { idx: idx + 1, x: p.x, y: p.y, yHat: yHat, resid: resid };
+    });
+    var syResid = Math.sqrt(rss / (n - 2));
+    var uk = syResid / Math.sqrt(sxx);
+    var sumX2 = 0;
+    for (var q = 0; q < n; q++) sumX2 += pairs[q].x * pairs[q].x;
+    var ub = syResid * Math.sqrt(sumX2 / (n * sxx));
+
+    return {
+      n: n, xBar: xBar, yBar: yBar,
+      k: k, b: b, r: r, r2: r * r,
+      syResid: syResid, uk: uk, ub: ub,
+      points: points
+    };
+  }
+
+  var api = {
+    getTFactor: getTFactor,
+    parseNum: parseNum,
+    parseStrictInt: parseStrictInt,
+    fmtSci12: fmtSci12,
+    fmtCompact: fmtCompact,
+    roundUncertainty: roundUncertainty,
+    formatAlignedResult: formatAlignedResult,
+    computeAType: computeAType,
+    computeBType: computeBType,
+    parseFormula: parseFormula,
+    numericalPartial: numericalPartial,
+    computePowerSynthesis: computePowerSynthesis,
+    computeFormulaSynthesis: computeFormulaSynthesis,
+    computeSuccessiveDiff: computeSuccessiveDiff,
+    computeLinearRegression: computeLinearRegression
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  } else {
+    root.UncertaintyEngine = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<!-- ==================== 页面交互与 UI 逻辑 ==================== -->
 <script>
 (function(){
   "use strict";
+  var E = window.UncertaintyEngine;
+  var STORAGE_KEY = 'uncertainty_calc_state_v2';
 
-  // ==================== 图标 ====================
+  // ==================== SVG 图标 ====================
   var SVGS = {
     copy:     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     check:    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -488,6 +1429,7 @@
     alert:    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
     info:     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
     download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
+    upload:   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>',
     history:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></svg>',
     grip:     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
     up:       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>',
@@ -514,16 +1456,36 @@
     el.textContent = '';
     setTimeout(function(){ el.textContent = msg; }, 60);
   }
+  function escapeHtml(s){
+    return (s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                 .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function setLabel(el, text){ if(el) el.setAttribute('aria-label', text); }
+  function markInput(inp, state){
+    if(!inp) return;
+    inp.classList.toggle('input-valid', state === 'valid');
+    inp.classList.toggle('input-invalid', state === 'invalid');
+    if(state === 'invalid') inp.setAttribute('aria-invalid','true');
+    else inp.removeAttribute('aria-invalid');
+  }
+  function fmtPreview(v){
+    var s = String(Number(v));
+    if (s.indexOf('e') === -1 && s.indexOf('E') === -1 && s.length <= 20) return s;
+    return Number(v).toExponential(6);
+  }
+  function parseValueList(text){
+    return (text || '').trim().split(/[\s,;]+/).filter(function(s){ return s.length > 0; });
+  }
 
-  // ==================== Toast 通知系统 ====================
-  const toastContainer = document.getElementById('toastContainer');
-  const alertContainer = document.getElementById('alertContainer');
+  // ==================== Toast 系统 ====================
+  var toastContainer = document.getElementById('toastContainer');
+  var alertContainer = document.getElementById('alertContainer');
 
   function showToast(msg, opts) {
     if (typeof opts === 'number') opts = { duration: opts };
     opts = opts || {};
     var type = opts.type || 'info';
-    var duration = opts.duration === undefined ? 5000 : opts.duration;
+    var duration = opts.duration === undefined ? 4500 : opts.duration;
     var container = (type === 'error' || type === 'warn') ? alertContainer : toastContainer;
 
     var div = document.createElement('div');
@@ -562,9 +1524,8 @@
     function remove() {
       if (!div.isConnected) return;
       div.classList.add('removing');
-      setTimeout(function(){ div.remove(); }, 260);
+      setTimeout(function(){ div.remove(); }, 250);
     }
-
     closeBtn.addEventListener('click', remove);
     if (actionBtn) {
       actionBtn.addEventListener('click', function(){
@@ -572,16 +1533,14 @@
         if (opts.onAction) opts.onAction();
       });
     }
-
     container.appendChild(div);
     if (duration > 0 && !opts.actionLabel) setTimeout(remove, duration);
     return { remove: remove };
   }
 
-  // ==================== 通用对话框（遮挡 + 焦点管理） ====================
+  // ==================== 通用对话框 ====================
   var activeOverlay = null;
   var lastFocused = null;
-
   function openOverlay(overlayEl, focusEl, onDismiss) {
     lastFocused = document.activeElement;
     overlayEl._onDismiss = onDismiss || null;
@@ -590,16 +1549,11 @@
     var target = focusEl || overlayEl.querySelector('input, button');
     if (target) setTimeout(function(){ target.focus(); }, 0);
   }
-
   function closeOverlay(overlayEl) {
     overlayEl.classList.add('hidden');
     if (activeOverlay === overlayEl) activeOverlay = null;
-    if (lastFocused && lastFocused.focus) {
-      lastFocused.focus();
-      lastFocused = null;
-    }
+    if (lastFocused && lastFocused.focus) { lastFocused.focus(); lastFocused = null; }
   }
-
   document.addEventListener('keydown', function(e){
     if (!activeOverlay) return;
     if (e.key === 'Escape') {
@@ -610,25 +1564,18 @@
     }
     if (e.key !== 'Tab') return;
     var nodes = activeOverlay.querySelectorAll('button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])');
-    var focusables = Array.prototype.filter.call(nodes, function(el){
-      return !el.disabled && el.offsetParent !== null;
-    });
+    var focusables = Array.prototype.filter.call(nodes, function(el){ return !el.disabled && el.offsetParent !== null; });
     if (!focusables.length) return;
-    var first = focusables[0];
-    var last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault(); last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault(); first.focus();
-    }
+    var first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
-  // ---- 通用确认框 ----
-  const confirmOverlay = document.getElementById('confirmOverlay');
-  const confirmTitleEl = document.getElementById('confirmTitle');
-  const confirmMsgEl = document.getElementById('confirmMessage');
-  const confirmOkBtn = document.getElementById('confirmOk');
-  const confirmCancelBtn = document.getElementById('confirmCancel');
+  var confirmOverlay = document.getElementById('confirmOverlay');
+  var confirmTitleEl = document.getElementById('confirmTitle');
+  var confirmMsgEl = document.getElementById('confirmMessage');
+  var confirmOkBtn = document.getElementById('confirmOk');
+  var confirmCancelBtn = document.getElementById('confirmCancel');
   var confirmResolve = null;
 
   function settleConfirm(val) {
@@ -637,7 +1584,6 @@
     closeOverlay(confirmOverlay);
     if (resolve) resolve(val);
   }
-
   function confirmDialog(opts) {
     opts = opts || {};
     return new Promise(function(resolve){
@@ -645,67 +1591,127 @@
       confirmTitleEl.textContent = opts.title || '确认操作';
       confirmMsgEl.innerHTML = opts.message || '';
       confirmOkBtn.textContent = opts.confirmText || '确定';
+      confirmOkBtn.classList.toggle('danger', !!opts.danger);
       openOverlay(confirmOverlay, confirmCancelBtn, function(){ settleConfirm(false); });
     });
   }
-
   confirmOkBtn.addEventListener('click', function(){ settleConfirm(true); });
   confirmCancelBtn.addEventListener('click', function(){ settleConfirm(false); });
 
-  // ==================== 数值解析与格式化 ====================
-  function parseNum(s){
-    if(typeof s !== 'string') s = ''+s;
-    s = s.trim();
-    if(s === '') return NaN;
-    const v = Number(s);
-    return Number.isFinite(v) ? v : NaN;
+  // ==================== 复制工具 ====================
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
   }
-  // 仅用于展示/复制：高精度科学计数法（13 位有效数字）
-  function fmtSci12(v){
-    if(!isFinite(v)) return String(v);
-    return Number(v).toExponential(12);
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); return true; }
+    catch(e) { return false; }
+    finally { document.body.removeChild(ta); }
   }
-  // 仅用于输入预览：优先显示人类可读的十进制
-  function fmtPreview(v){
-    var s = String(Number(v));
-    if (s.indexOf('e') === -1 && s.indexOf('E') === -1 && s.length <= 20) return s;
-    return Number(v).toExponential(6);
-  }
-  function escapeHtml(s){
-    return (s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-                 .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-  }
-  function setLabel(el, text){ if(el) el.setAttribute('aria-label', text); }
-  function markInput(inp, state){
-    if(!inp) return;
-    inp.classList.toggle('input-valid', state === 'valid');
-    inp.classList.toggle('input-invalid', state === 'invalid');
-    if(state === 'invalid') inp.setAttribute('aria-invalid','true');
-    else inp.removeAttribute('aria-invalid');
+  function copyWithFeedback(text, label) {
+    copyText(text).then(function(ok){
+      if (ok) {
+        showToast('已复制' + (label || '内容') + '到剪贴板', { type:'success', duration: 2500 });
+        announce('已复制' + (label || '内容'));
+      } else {
+        showToast('复制失败，请手动选择复制', { type:'error', duration: 3000 });
+      }
+    });
   }
 
-  // ==================== 输入数值实时预览 ====================
-  function updateInputPreview(inputEl, hintEl) {
+  // ==================== 深色主题 & 导航标签 ====================
+  var themeToggle = document.getElementById('themeToggle');
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggle.querySelector('span').textContent = (theme === 'dark') ? '浅色模式' : '深色模式';
+  }
+  themeToggle.addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    saveState();
+  });
+
+  var currentTab = 'all';
+  var navTabs = Array.prototype.slice.call(document.querySelectorAll('.nav-tab'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('[data-section]'));
+  function switchTab(tabName) {
+    currentTab = tabName || 'all';
+    navTabs.forEach(function(btn){
+      var active = btn.getAttribute('data-tab') === currentTab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    sections.forEach(function(sec){
+      var show = (currentTab === 'all' || sec.getAttribute('data-section') === currentTab);
+      sec.classList.toggle('panel-hidden', !show);
+    });
+  }
+  navTabs.forEach(function(btn){
+    btn.addEventListener('click', function(){ switchTab(btn.getAttribute('data-tab')); });
+  });
+
+  // ==================== 全局修约与包含因子设置 ====================
+  var displayModeEl = document.getElementById('displayMode');
+  var sigFigsEl = document.getElementById('sigFigs');
+  var roundRuleEl = document.getElementById('roundRule');
+  var coverageKEl = document.getElementById('coverageK');
+  var coverageKCustomEl = document.getElementById('coverageKCustom');
+
+  coverageKEl.addEventListener('change', function(){
+    coverageKCustomEl.style.display = coverageKEl.value === 'custom' ? '' : 'none';
+    saveState();
+  });
+  [displayModeEl, sigFigsEl, roundRuleEl, coverageKCustomEl].forEach(function(el){
+    el.addEventListener('change', saveState);
+  });
+
+  function getRoundOpts() {
+    var kVal = 1;
+    if (coverageKEl.value === 'custom') {
+      var ck = E.parseNum(coverageKCustomEl.value);
+      kVal = (Number.isFinite(ck) && ck > 0) ? ck : 1;
+    } else {
+      kVal = Number(coverageKEl.value) || 1;
+    }
+    return {
+      displayMode: displayModeEl.value,
+      sigFigs: sigFigsEl.value,
+      roundRule: roundRuleEl.value,
+      kFactor: kVal
+    };
+  }
+
+  // ==================== 输入实时预览 ====================
+  function updateInputPreview(inputEl, hintEl, opts) {
+    opts = opts || {};
     var val = (inputEl.value || '').trim();
     if (val === '') {
       markInput(inputEl, 'none');
       if (hintEl) { hintEl.textContent = ''; hintEl.className = 'preview-hint'; }
       return NaN;
     }
-    var num = parseNum(val);
-    if (Number.isNaN(num)) {
+    var num = opts.intOnly ? E.parseStrictInt(val) : E.parseNum(val);
+    if (Number.isNaN(num) || (opts.nonNegative && num < 0) || (opts.minVal !== undefined && num < opts.minVal)) {
       markInput(inputEl, 'invalid');
-      if (hintEl) { hintEl.textContent = '无效数值'; hintEl.className = 'preview-hint invalid'; }
+      if (hintEl) {
+        hintEl.textContent = opts.intOnly ? '需为整数且 >= ' + (opts.minVal || 0) : (opts.nonNegative ? '需为非负数值' : '无效数值');
+        hintEl.className = 'preview-hint invalid';
+      }
       return NaN;
     }
     markInput(inputEl, 'valid');
     if (hintEl) { hintEl.textContent = '= ' + fmtPreview(num); hintEl.className = 'preview-hint valid'; }
     return num;
   }
-
-  function bindPreview(inputEl, hintEl) {
+  function bindPreview(inputEl, hintEl, opts) {
     if (!inputEl) return;
-    inputEl.addEventListener('blur', function(){ updateInputPreview(inputEl, hintEl); });
+    inputEl.addEventListener('blur', function(){ updateInputPreview(inputEl, hintEl, opts); });
     inputEl.addEventListener('input', function(){
       if (inputEl.classList.contains('input-invalid')) {
         markInput(inputEl, 'none');
@@ -713,8 +1719,6 @@
       }
     });
   }
-
-  // 回车触发对应操作（textarea 不绑定，保留换行）
   function bindEnter(el, fn) {
     if (!el) return;
     el.addEventListener('keydown', function(e){
@@ -723,58 +1727,96 @@
   }
 
   // ==================== DOM 引用 ====================
-  const tbody = document.querySelector('#tbl tbody');
-  const addRowBtn = document.getElementById('addRow');
-  const delRowBtn = document.getElementById('delRow');
-  const moveUpBtn = document.getElementById('moveUp');
-  const moveDownBtn = document.getElementById('moveDown');
-  const computeBtn = document.getElementById('compute');
-  const fillBtn = document.getElementById('fillSample');
-  const clearBtn = document.getElementById('clear');
-  const resultArea = document.getElementById('resultArea');
-  const resultActions = document.getElementById('resultActions');
-  const copyResultBtn = document.getElementById('copyResult');
-  const clearResultBtn = document.getElementById('clearResult');
-  const fValInput = document.getElementById('fVal');
-  const fValHint = document.getElementById('fVal_hint');
+  var tbody = document.querySelector('#tbl tbody');
+  var fValInput = document.getElementById('fVal');
+  var fValHint = document.getElementById('fVal_hint');
+  var fValWrap = document.getElementById('fValWrap');
+  var formulaBox = document.getElementById('formulaBox');
+  var formulaInput = document.getElementById('formulaInput');
+  var formulaHint = document.getElementById('formulaHint');
+  var formulaVarsChips = document.getElementById('formulaVarsChips');
+  var modePowerBtn = document.getElementById('modePowerBtn');
+  var modeFormulaBtn = document.getElementById('modeFormulaBtn');
+  var multiModeDesc = document.getElementById('multiModeDesc');
+  var resultArea = document.getElementById('resultArea');
+  var resultActions = document.getElementById('resultActions');
+  var copyResultBtn = document.getElementById('copyResult');
+  var copyLatexBtn = document.getElementById('copyLatex');
+  var copyMarkdownBtn = document.getElementById('copyMarkdown');
+  var clearResultBtn = document.getElementById('clearResult');
 
-  const a_name = document.getElementById('a_name');
-  const a_n = document.getElementById('a_n');
-  const a_values = document.getElementById('a_values');
-  const a_values_hint = document.getElementById('a_values_hint');
-  const computeA = document.getElementById('computeA');
-  const clearA = document.getElementById('clearA');
-  const aResult = document.getElementById('aResult');
+  var multiMode = 'power'; // 'power' | 'formula'
 
-  const b_name = document.getElementById('b_name');
-  const b_delta = document.getElementById('b_delta');
-  const computeB = document.getElementById('computeB');
-  const clearB = document.getElementById('clearB');
-  const bResult = document.getElementById('bResult');
+  function setMultiMode(mode) {
+    multiMode = (mode === 'formula') ? 'formula' : 'power';
+    modePowerBtn.classList.toggle('active', multiMode === 'power');
+    modeFormulaBtn.classList.toggle('active', multiMode === 'formula');
+    formulaBox.style.display = (multiMode === 'formula') ? '' : 'none';
+    fValWrap.style.display = (multiMode === 'power') ? 'flex' : 'none';
+    multiModeDesc.innerHTML = (multiMode === 'formula')
+      ? '通用公式模式：输入任意数学表达式 <i>f</i>(<i>x</i><sub>1</sub>, <i>x</i><sub>2</sub>, ...)，程序自动计算 <i>f</i> 及各分量偏导数 &part;<i>f</i>/&part;<i>x<sub>i</sub></i> 并按 GUM 传播律合成。'
+      : '幂函数模式：适用于 <i>f</i> = &prod; <i>x<sub>i</sub><sup>c<sub>i</sub></sup></i>，每行填入分量值、<i>u<sub>A</sub></i>、<i>u<sub>B</sub></i> 和幂次系数 <i>c<sub>i</sub></i>。';
+    document.querySelectorAll('.coeff-col').forEach(function(el){
+      el.classList.toggle('col-coeff-hidden', multiMode === 'formula');
+    });
+    saveState();
+  }
+  modePowerBtn.addEventListener('click', function(){ setMultiMode('power'); });
+  modeFormulaBtn.addEventListener('click', function(){ setMultiMode('formula'); });
 
-  const m_name = document.getElementById('m_name');
-  const m_x = document.getElementById('m_x');
-  const m_uA = document.getElementById('m_uA');
-  const m_uB = document.getElementById('m_uB');
-  const computeM = document.getElementById('computeM');
-  const clearM = document.getElementById('clearM');
-  const mResult = document.getElementById('mResult');
+  function previewFormula() {
+    var raw = (formulaInput.value || '').trim();
+    if (!raw) {
+      formulaHint.textContent = ''; formulaHint.className = 'preview-hint';
+      formulaVarsChips.innerHTML = '';
+      return null;
+    }
+    try {
+      var compiled = E.parseFormula(raw);
+      formulaHint.textContent = '公式语法有效，识别到 ' + compiled.vars.length + ' 个变量';
+      formulaHint.className = 'preview-hint valid';
+      formulaVarsChips.innerHTML = compiled.vars.map(function(v){
+        return '<span class="chip">' + escapeHtml(v) + '</span>';
+      }).join('');
+      return compiled;
+    } catch(err) {
+      formulaHint.textContent = err.message;
+      formulaHint.className = 'preview-hint invalid';
+      formulaVarsChips.innerHTML = '';
+      return null;
+    }
+  }
+  formulaInput.addEventListener('input', function(){ previewFormula(); saveState(); });
 
-  bindPreview(a_n, document.getElementById('a_n_hint'));
-  bindPreview(b_delta, document.getElementById('b_delta_hint'));
-  bindPreview(m_x, document.getElementById('m_x_hint'));
-  bindPreview(m_uA, document.getElementById('m_uA_hint'));
-  bindPreview(m_uB, document.getElementById('m_uB_hint'));
-  bindPreview(fValInput, fValHint);
+  document.getElementById('extractVarsBtn').addEventListener('click', function(){
+    var compiled = previewFormula();
+    if (!compiled) {
+      showToast('请先输入语法正确的公式', { type:'warn', duration: 3000 });
+      return;
+    }
+    var existing = {};
+    readRows().forEach(function(r){ if (r.name.trim()) existing[r.name.trim()] = r; });
+    var restore = snapshotForUndo();
+    var newList = compiled.vars.map(function(v){
+      if (existing[v]) return existing[v];
+      return { name: v, x: '', a: '0', b: '0', coeff: '1', sel: false };
+    });
+    writeRows(newList);
+    saveState();
+    showToast('已按公式提取 ' + compiled.vars.length + ' 个变量到表格（已有同名变量数据已保留）', {
+      type:'success', duration: 0, actionLabel:'撤销', onAction: restore
+    });
+  });
 
-  // ==================== 表格行构建 ====================
+  // ==================== 表格行操作与智能合并 ====================
   function newRow(name, x, a, b, coeff){
     if (name === undefined) name = '';
     if (x === undefined) x = '';
     if (a === undefined) a = '';
     if (b === undefined) b = '';
     if (coeff === undefined) coeff = '1';
-    const tr = document.createElement('tr');
+    var tr = document.createElement('tr');
+    var hiddenCls = multiMode === 'formula' ? ' coeff-col col-coeff-hidden' : ' coeff-col';
     tr.innerHTML =
       '<td class="drag-handle" draggable="true">' + SVGS.grip + '</td>' +
       '<td><input type="checkbox" class="sel"/></td>' +
@@ -782,34 +1824,32 @@
       '<td><input type="text" class="x num-input" inputmode="text" autocomplete="off" spellcheck="false" value="' + escapeHtml(x) + '"/></td>' +
       '<td><input type="text" class="a num-input" inputmode="text" autocomplete="off" spellcheck="false" value="' + escapeHtml(a) + '"/></td>' +
       '<td><input type="text" class="b num-input" inputmode="text" autocomplete="off" spellcheck="false" value="' + escapeHtml(b) + '"/></td>' +
-      '<td><input type="text" class="coeff num-input" inputmode="text" autocomplete="off" spellcheck="false" value="' + escapeHtml(coeff) + '"/></td>';
+      '<td class="' + hiddenCls + '"><input type="text" class="coeff num-input" inputmode="text" autocomplete="off" spellcheck="false" value="' + escapeHtml(coeff) + '"/></td>';
     tbody.appendChild(tr);
 
     tr.querySelectorAll('input.num-input').forEach(function(inp) {
+      var isNonNeg = inp.classList.contains('a') || inp.classList.contains('b');
       inp.addEventListener('blur', function() {
         var v = (inp.value || '').trim();
         if (v === '') { markInput(inp, 'none'); inp.title = ''; return; }
-        var num = parseNum(v);
-        if (Number.isNaN(num)) {
+        var num = E.parseNum(v);
+        if (Number.isNaN(num) || (isNonNeg && num < 0)) {
           markInput(inp, 'invalid');
-          inp.title = '无效数值';
+          inp.title = isNonNeg ? '需为非负数值' : '无效数值';
         } else {
           markInput(inp, 'valid');
           inp.title = '解析为 ' + fmtPreview(num);
         }
       });
       inp.addEventListener('input', function() {
-        if (inp.classList.contains('input-invalid')) {
-          markInput(inp, 'none');
-          inp.title = '';
-        }
+        if (inp.classList.contains('input-invalid')) { markInput(inp, 'none'); inp.title = ''; }
+        saveState();
       });
     });
-
+    tr.querySelector('.name').addEventListener('input', saveState);
     return tr;
   }
 
-  // 行内输入框的无障碍名称（顺序变化后需要刷新）
   function refreshAria() {
     Array.prototype.forEach.call(tbody.children, function(tr, i) {
       var n = i + 1;
@@ -824,7 +1864,6 @@
     });
   }
 
-  // 行结构快照 / 还原（用于撤销）
   function readRows() {
     return Array.prototype.map.call(tbody.children, function(tr) {
       return {
@@ -851,8 +1890,51 @@
     var snap = readRows();
     return function() {
       writeRows(snap);
+      saveState();
       showToast('已撤销，表格内容已恢复', { type:'success', duration: 3000 });
     };
+  }
+
+  // 同名变量智能合并填入（A 类 / B 类 / 手动 / 逐差 / 回归 统一调用）
+  function smartFillRow(patch) {
+    var restore = snapshotForUndo();
+    var targetRow = null;
+    var rows = Array.prototype.slice.call(tbody.children);
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].querySelector('.name').value.trim() === patch.name.trim()) {
+        targetRow = rows[i];
+        break;
+      }
+    }
+    var merged = false;
+    if (targetRow) {
+      if (patch.x !== undefined && patch.x !== '') targetRow.querySelector('.x').value = patch.x;
+      if (patch.a !== undefined && patch.a !== '') targetRow.querySelector('.a').value = patch.a;
+      if (patch.b !== undefined && patch.b !== '') targetRow.querySelector('.b').value = patch.b;
+      merged = true;
+    } else {
+      // 如果当前只有一行全空行，直接复用该空行
+      if (rows.length === 1 && !rows[0].querySelector('.name').value.trim() && !rows[0].querySelector('.x').value.trim()) {
+        targetRow = rows[0];
+        targetRow.querySelector('.name').value = patch.name;
+        targetRow.querySelector('.x').value = patch.x || '';
+        targetRow.querySelector('.a').value = patch.a !== undefined ? patch.a : '0';
+        targetRow.querySelector('.b').value = patch.b !== undefined ? patch.b : '0';
+      } else {
+        targetRow = newRow(patch.name, patch.x || '', patch.a !== undefined ? patch.a : '0', patch.b !== undefined ? patch.b : '0', '1');
+      }
+    }
+    refreshAria();
+    saveState();
+    if (currentTab !== 'all' && currentTab !== 'multi') switchTab('multi');
+    scrollToEl(targetRow);
+    var msg = merged
+      ? '已将 <b>' + escapeHtml(patch.name) + '</b> 的' + (patch.source || '数据') + '合并更新到已有行'
+      : '已将 <b>' + escapeHtml(patch.name) + '</b> 填入合成表格' + (patch.note ? '（' + patch.note + '）' : '');
+    showToast(msg, { type: patch.warn ? 'warn' : 'success', duration: 0, actionLabel: '撤销', onAction: restore });
+    if (patch.focusX && !targetRow.querySelector('.x').value.trim()) {
+      targetRow.querySelector('.x').focus();
+    }
   }
 
   function focusRowError(tr, selector) {
@@ -863,86 +1945,112 @@
     inp.focus();
   }
 
-  // ==================== 表格操作 ====================
-  addRowBtn.addEventListener('click', function(){
+  document.getElementById('addRow').addEventListener('click', function(){
     var tr = newRow();
-    refreshAria();
-    scrollToEl(tr);
-    tr.querySelector('.name').focus();
+    refreshAria(); saveState();
+    scrollToEl(tr); tr.querySelector('.name').focus();
   });
 
-  delRowBtn.addEventListener('click', function(){
-    var checked = Array.prototype.filter.call(tbody.children, function(r){
-      return r.querySelector('.sel').checked;
-    });
-    if (!checked.length) {
-      showToast('请先勾选要删除的行', { type:'warn', duration: 3000 });
-      return;
-    }
+  document.getElementById('delRow').addEventListener('click', function(){
+    var checked = Array.prototype.filter.call(tbody.children, function(r){ return r.querySelector('.sel').checked; });
+    if (!checked.length) { showToast('请先勾选要删除的行', { type:'warn', duration: 3000 }); return; }
     var restore = snapshotForUndo();
     checked.forEach(function(r){ tbody.removeChild(r); });
-    refreshAria();
+    refreshAria(); saveState();
     showToast('已删除 ' + checked.length + ' 行', { type:'info', duration: 0, actionLabel:'撤销', onAction: restore });
   });
 
   function moveChecked(dir) {
     var data = readRows();
-    if (!data.some(function(r){ return r.sel; })) {
-      showToast('请先勾选要移动的行', { type:'warn', duration: 3000 });
-      return;
-    }
-    var n = data.length;
-    var moved = false;
+    if (!data.some(function(r){ return r.sel; })) { showToast('请先勾选要移动的行', { type:'warn', duration: 3000 }); return; }
+    var n = data.length, moved = false;
     if (dir < 0) {
       for (var i = 1; i < n; i++) {
-        if (data[i].sel && !data[i - 1].sel) {
-          var t = data[i - 1]; data[i - 1] = data[i]; data[i] = t;
-          moved = true;
-        }
+        if (data[i].sel && !data[i - 1].sel) { var t = data[i - 1]; data[i - 1] = data[i]; data[i] = t; moved = true; }
       }
     } else {
       for (var j = n - 2; j >= 0; j--) {
-        if (data[j].sel && !data[j + 1].sel) {
-          var u = data[j + 1]; data[j + 1] = data[j]; data[j] = u;
-          moved = true;
-        }
+        if (data[j].sel && !data[j + 1].sel) { var u = data[j + 1]; data[j + 1] = data[j]; data[j] = u; moved = true; }
       }
     }
-    if (!moved) {
-      showToast(dir < 0 ? '选中的行已经在最上方' : '选中的行已经在最下方', { type:'info', duration: 3000 });
-      return;
-    }
-    writeRows(data);
+    if (!moved) { showToast(dir < 0 ? '选中的行已经在最上方' : '选中的行已经在最下方', { type:'info', duration: 3000 }); return; }
+    writeRows(data); saveState();
   }
+  document.getElementById('moveUp').addEventListener('click', function(){ moveChecked(-1); });
+  document.getElementById('moveDown').addEventListener('click', function(){ moveChecked(1); });
 
-  moveUpBtn.addEventListener('click', function(){ moveChecked(-1); });
-  moveDownBtn.addEventListener('click', function(){ moveChecked(1); });
-
-  fillBtn.addEventListener('click', function(){
-    var restore = tbody.children.length ? snapshotForUndo() : null;
-    tbody.innerHTML = '';
-    newRow('Q','1.23e1','0.05','0.02','1');
-    newRow('L','0.50','0.001','0.0005','1');
-    newRow('A','0.10','0.0002','0.0001','1');
-    refreshAria();
-    if (restore) {
-      showToast('已载入示例数据', { type:'info', duration: 0, actionLabel:'撤销', onAction: restore });
-    }
-  });
-
-  clearBtn.addEventListener('click', function(){
-    if (!tbody.children.length) {
-      showToast('表格已经是空的', { type:'info', duration: 3000 });
-      return;
-    }
+  document.getElementById('clear').addEventListener('click', function(){
+    if (!tbody.children.length) { showToast('表格已经是空的', { type:'info', duration: 3000 }); return; }
     var count = tbody.children.length;
     var restore = snapshotForUndo();
-    tbody.innerHTML = '';
-    refreshAria();
+    tbody.innerHTML = ''; refreshAria(); saveState();
     showToast('已清空 ' + count + ' 行数据', { type:'info', duration: 0, actionLabel:'撤销', onAction: restore });
   });
 
-  // ==================== 拖拽排序 ====================
+  // 实验模板
+  var TEMPLATES = {
+    sample3: {
+      mode: 'power', f: '61.5',
+      rows: [
+        { name:'Q', x:'1.23e1', a:'0.05', b:'0.02', coeff:'1' },
+        { name:'L', x:'0.50',   a:'0.001', b:'0.0005', coeff:'1' },
+        { name:'A', x:'0.10',   a:'0.0002', b:'0.0001', coeff:'-1' }
+      ]
+    },
+    pendulum: {
+      mode: 'formula', formula: '4 * pi^2 * L / T^2',
+      rows: [
+        { name:'L', x:'0.9850', a:'0.0008', b:'0.0003', coeff:'1' },
+        { name:'T', x:'1.992',  a:'0.004',  b:'0.002',  coeff:'-2' }
+      ]
+    },
+    young: {
+      mode: 'formula', formula: '4 * m * g * L / (pi * d^2 * dL)',
+      rows: [
+        { name:'m',  x:'1.000',    a:'0',       b:'0.0005',  coeff:'1' },
+        { name:'g',  x:'9.794',    a:'0',       b:'0',       coeff:'1' },
+        { name:'L',  x:'0.8000',   a:'0.0005',  b:'0.0003',  coeff:'1' },
+        { name:'d',  x:'0.000520', a:'0.000003',b:'0.000002',coeff:'-2' },
+        { name:'dL', x:'0.000185', a:'0.000004',b:'0.000002',coeff:'-1' }
+      ]
+    },
+    prism: {
+      mode: 'formula', formula: 'sin((A + dm)/2) / sin(A/2)',
+      rows: [
+        { name:'A',  x:'1.0472', a:'0.0002', b:'0.00017', coeff:'1' },
+        { name:'dm', x:'0.8920', a:'0.0003', b:'0.00017', coeff:'1' }
+      ]
+    },
+    lens: {
+      mode: 'formula', formula: '1 / (1/u + 1/v)',
+      rows: [
+        { name:'u', x:'0.2500', a:'0.0008', b:'0.0003', coeff:'1' },
+        { name:'v', x:'0.3750', a:'0.0012', b:'0.0003', coeff:'1' }
+      ]
+    }
+  };
+
+  var templateSelect = document.getElementById('templateSelect');
+  templateSelect.addEventListener('change', function(){
+    var key = templateSelect.value;
+    templateSelect.value = '';
+    if (!key || !TEMPLATES[key]) return;
+    var tpl = TEMPLATES[key];
+    var restore = snapshotForUndo();
+    setMultiMode(tpl.mode);
+    if (tpl.mode === 'formula') {
+      formulaInput.value = tpl.formula;
+      previewFormula();
+    } else if (tpl.f !== undefined) {
+      fValInput.value = tpl.f;
+      updateInputPreview(fValInput, fValHint);
+    }
+    writeRows(tpl.rows.map(function(r){ return Object.assign({ sel:false }, r); }));
+    saveState();
+    showToast('已载入实验模板', { type:'success', duration: 0, actionLabel:'撤销', onAction: restore });
+  });
+
+  // ==================== 拖拽排序（整行可放置） ====================
   tbody.addEventListener('dragstart', function(e) {
     var handle = e.target.closest('.drag-handle');
     if (!handle) { e.preventDefault(); return; }
@@ -952,173 +2060,153 @@
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', String(fromIdx));
   });
-
   tbody.addEventListener('dragend', function(e) {
     var row = e.target.closest('tr');
     if (row) row.classList.remove('dragging');
     tbody.querySelectorAll('.drag-over').forEach(function(r) { r.classList.remove('drag-over'); });
   });
-
   tbody.addEventListener('dragover', function(e) {
-    var handle = e.target.closest('.drag-handle');
-    if (!handle) return;
+    var row = e.target.closest('tr');
+    if (!row || row.parentNode !== tbody) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    var row = handle.closest('tr');
     tbody.querySelectorAll('.drag-over').forEach(function(r) { r.classList.remove('drag-over'); });
     row.classList.add('drag-over');
   });
-
   tbody.addEventListener('dragleave', function(e) {
-    var handle = e.target.closest('.drag-handle');
-    if (!handle) return;
-    var row = handle.closest('tr');
-    if (!row.contains(e.relatedTarget)) {
-      row.classList.remove('drag-over');
-    }
+    var row = e.target.closest('tr');
+    if (row && !row.contains(e.relatedTarget)) row.classList.remove('drag-over');
   });
-
   tbody.addEventListener('drop', function(e) {
     e.preventDefault();
-    var handle = e.target.closest('.drag-handle');
-    if (!handle) return;
-    var toRow = handle.closest('tr');
+    var toRow = e.target.closest('tr');
+    if (!toRow || toRow.parentNode !== tbody) return;
     toRow.classList.remove('drag-over');
-
     var fromIdx = parseInt(e.dataTransfer.getData('text/plain'), 10);
     if (Number.isNaN(fromIdx) || fromIdx < 0) return;
     var rows = Array.prototype.slice.call(tbody.children);
     if (fromIdx >= rows.length) return;
     var fromRow = rows[fromIdx];
     var toIdx = rows.indexOf(toRow);
-
     if (fromIdx === toIdx) return;
-
-    if (fromIdx < toIdx) {
-      tbody.insertBefore(fromRow, rows[toIdx + 1] || null);
-    } else {
-      tbody.insertBefore(fromRow, rows[toIdx]);
-    }
+    if (fromIdx < toIdx) tbody.insertBefore(fromRow, rows[toIdx + 1] || null);
+    else tbody.insertBefore(fromRow, rows[toIdx]);
     fromRow.classList.remove('dragging');
-    refreshAria();
+    refreshAria(); saveState();
   });
 
   // ==================== x=0 遮罩系统 ====================
-  const zeroXOverlay = document.getElementById('zeroXOverlay');
-  const zeroXInputs = document.getElementById('zeroXInputs');
-  const zeroXConfirm = document.getElementById('zeroXConfirm');
-  const zeroXCancel = document.getElementById('zeroXCancel');
-  let pendingCalcData = null;
+  var zeroXOverlay = document.getElementById('zeroXOverlay');
+  var zeroXInputs = document.getElementById('zeroXInputs');
+  var zeroXConfirm = document.getElementById('zeroXConfirm');
+  var zeroXCancel = document.getElementById('zeroXCancel');
+  var pendingCalcData = null;
 
   function showZeroXOverlay(data) {
     return new Promise(function(resolve) {
       pendingCalcData = data;
       pendingCalcData.resolve = resolve;
       zeroXInputs.innerHTML = '';
-
       data.zeroIndices.forEach(function(i) {
         var div = document.createElement('div');
         div.className = 'zero-x-row';
         var inputId = 'zeroXInput_' + i;
         div.innerHTML =
-          '<label for="' + inputId + '">第 ' + (i+1) + ' 行 <b>' + escapeHtml(data.names[i]) + '</b></label>' +
-          '<input id="' + inputId + '" type="text" class="zero-x-rel num-input" inputmode="text" autocomplete="off" spellcheck="false" placeholder="请输入 u_i/x_i，如 1e-3"/>';
+          '<label for="' + inputId + '">第 ' + (i+1) + ' 行 <b>' + escapeHtml(data.items[i].name) + '</b></label>' +
+          '<input id="' + inputId + '" type="text" class="zero-x-rel num-input" inputmode="text" autocomplete="off" spellcheck="false" placeholder="请输入 u_i/|x_i|，如 1e-3"/>';
         zeroXInputs.appendChild(div);
+        bindEnter(div.querySelector('input'), function(){ zeroXConfirm.click(); });
       });
-
       openOverlay(zeroXOverlay, zeroXInputs.querySelector('input'), cancelZeroX);
     });
   }
-
   function cancelZeroX() {
-    var p = pendingCalcData;
-    pendingCalcData = null;
+    var p = pendingCalcData; pendingCalcData = null;
     closeOverlay(zeroXOverlay);
     if (p) p.resolve(null);
   }
-
   zeroXCancel.addEventListener('click', cancelZeroX);
-
   zeroXConfirm.addEventListener('click', function() {
     if (!pendingCalcData) return;
     var inputs = Array.prototype.slice.call(zeroXInputs.querySelectorAll('input.zero-x-rel'));
-    var values = [];
-    var allValid = true;
-    var firstBad = null;
+    var values = [], allValid = true, firstBad = null;
     inputs.forEach(function(inp) {
       var raw = (inp.value || '').trim();
-      var v = parseNum(raw);
-      if (raw === '' || Number.isNaN(v)) {
-        markInput(inp, 'invalid');
-        allValid = false;
+      var v = E.parseNum(raw);
+      if (raw === '' || Number.isNaN(v) || v < 0) {
+        markInput(inp, 'invalid'); allValid = false;
         if (!firstBad) firstBad = inp;
       } else {
-        markInput(inp, 'valid');
-        values.push(v);
+        markInput(inp, 'valid'); values.push(v);
       }
     });
     if (!allValid) {
-      showToast('有输入为空或无效，请填写后再继续', { type:'error', duration: 3000 });
+      showToast('请输入非负有效数值后再继续', { type:'error', duration: 3000 });
       if (firstBad) firstBad.focus();
       return;
     }
-    var p = pendingCalcData;
-    pendingCalcData = null;
+    var p = pendingCalcData; pendingCalcData = null;
     closeOverlay(zeroXOverlay);
     p.resolve(values);
   });
 
-  // ==================== 计算历史 ====================
-  const historyPanel = document.getElementById('historyPanel');
-  const historyList = document.getElementById('historyList');
-  const clearHistoryBtn = document.getElementById('clearHistory');
-  let historyEntries = [];
-  let historySeq = 0;
+  // ==================== 计算历史（持久化） ====================
+  var historyList = document.getElementById('historyList');
+  var historyCountBadge = document.getElementById('historyCountBadge');
+  var historyEntries = [];
+  var historySeq = 0;
 
   function addHistory(summary, htmlDetail, plainDetail, raw) {
-    var entry = {
+    historyEntries.unshift({
       id: 'h' + (++historySeq),
-      time: new Date(),
+      time: new Date().toISOString(),
       summary: summary,
       htmlDetail: htmlDetail,
       plainDetail: plainDetail || '',
       raw: raw || null
-    };
-    historyEntries.unshift(entry);
+    });
     if (historyEntries.length > 50) historyEntries.pop();
     renderHistory();
+    saveState();
   }
 
   function loadHistory(id) {
-    var entry = null;
-    for (var i = 0; i < historyEntries.length; i++) {
-      if (historyEntries[i].id === id) { entry = historyEntries[i]; break; }
-    }
+    var entry = historyEntries.find(function(e){ return e.id === id; });
     if (!entry || !entry.raw) return;
     var d = entry.raw;
-    tbody.innerHTML = '';
-    for (var j = 0; j < d.names.length; j++) {
-      newRow(d.names[j], d.x[j], d.uA[j], d.uB[j], d.coeff[j]);
+    setMultiMode(d.mode || 'power');
+    if (d.mode === 'formula' && d.formula) {
+      formulaInput.value = d.formula;
+      previewFormula();
+    } else if (d.f !== undefined) {
+      fValInput.value = d.f;
+      updateInputPreview(fValInput, fValHint);
     }
-    fValInput.value = d.f;
-    updateInputPreview(fValInput, fValHint);
-    refreshAria();
-    showToast('已载入 ' + d.names.length + ' 行数据到表格', { type:'success', duration: 3000 });
+    writeRows(d.rows.map(function(r){ return Object.assign({ sel:false }, r); }));
+    saveState();
+    if (currentTab !== 'all' && currentTab !== 'multi') switchTab('multi');
+    showToast('已载入 ' + d.rows.length + ' 行数据到表格', { type:'success', duration: 3000 });
     scrollToEl(document.getElementById('tbl'));
   }
 
+  function deleteHistory(id) {
+    historyEntries = historyEntries.filter(function(e){ return e.id !== id; });
+    renderHistory();
+    saveState();
+  }
+
   function renderHistory() {
+    historyCountBadge.textContent = String(historyEntries.length);
     if (historyEntries.length === 0) {
-      historyPanel.style.display = 'none';
+      historyList.innerHTML = '<div class="small">暂无计算历史。完成多分量合成计算后将自动记录在此。</div>';
       return;
     }
-    historyPanel.style.display = '';
     historyList.innerHTML = '';
     historyEntries.forEach(function(entry) {
       var div = document.createElement('div');
       div.className = 'history-entry';
       var detailId = entry.id + '_detail';
-      var timeStr = entry.time.toLocaleString('zh-CN');
+      var timeStr = new Date(entry.time).toLocaleString('zh-CN');
 
       var summaryBtn = document.createElement('button');
       summaryBtn.type = 'button';
@@ -1127,7 +2215,7 @@
       summaryBtn.setAttribute('aria-controls', detailId);
       summaryBtn.innerHTML =
         '<span class="history-title">' + entry.summary + '</span>' +
-        '<span class="history-time">' + timeStr + '</span>' +
+        '<span class="history-time">' + escapeHtml(timeStr) + '</span>' +
         '<span class="history-caret">' + SVGS.chevron + '</span>';
 
       var detail = document.createElement('div');
@@ -1135,280 +2223,272 @@
       detail.id = detailId;
       detail.innerHTML = entry.htmlDetail;
 
+      var actions = document.createElement('div');
+      actions.className = 'history-actions';
       if (entry.raw) {
-        var actions = document.createElement('div');
-        actions.className = 'history-actions';
         var loadBtn = document.createElement('button');
-        loadBtn.type = 'button';
-        loadBtn.className = 'fill-btn';
+        loadBtn.type = 'button'; loadBtn.className = 'fill-btn sm';
         loadBtn.innerHTML = SVGS.download + '<span>载入到表格</span>';
         loadBtn.addEventListener('click', function(){ loadHistory(entry.id); });
         actions.appendChild(loadBtn);
-        detail.appendChild(actions);
       }
+      if (entry.plainDetail) {
+        var cpBtn = document.createElement('button');
+        cpBtn.type = 'button'; cpBtn.className = 'secondary sm';
+        cpBtn.innerHTML = SVGS.copy + '<span>复制文本</span>';
+        cpBtn.addEventListener('click', function(){ copyWithFeedback(entry.plainDetail, '历史记录'); });
+        actions.appendChild(cpBtn);
+      }
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button'; delBtn.className = 'danger sm';
+      delBtn.innerHTML = SVGS.trash + '<span>删除</span>';
+      delBtn.addEventListener('click', function(){ deleteHistory(entry.id); });
+      actions.appendChild(delBtn);
 
+      detail.appendChild(actions);
       summaryBtn.addEventListener('click', function() {
         var open = div.classList.toggle('open');
         summaryBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
-
       div.appendChild(summaryBtn);
       div.appendChild(detail);
       historyList.appendChild(div);
     });
   }
 
-  clearHistoryBtn.addEventListener('click', function() {
+  document.getElementById('clearHistory').addEventListener('click', function() {
     if (historyEntries.length === 0) return;
-    var count = historyEntries.length;
     confirmDialog({
       title: '清空计算历史',
-      message: '将删除全部 ' + count + ' 条历史记录，此操作无法撤销。',
+      message: '将删除全部 ' + historyEntries.length + ' 条历史记录，此操作无法撤销。',
       confirmText: '清空',
       danger: true
     }).then(function(ok) {
       if (!ok) return;
-      historyEntries = [];
-      renderHistory();
+      historyEntries = []; renderHistory(); saveState();
       showToast('已清空计算历史', { type:'info', duration: 3000 });
     });
   });
 
-  // ==================== 复制结果 ====================
-  function copyText(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).then(function() { return true; }).catch(function() { return fallbackCopy(text); });
-    }
-    return Promise.resolve(fallbackCopy(text));
-  }
+  // ==================== 多分量合成渲染与导出 ====================
+  function renderSynthesisResult(res, rawState) {
+    var opts = getRoundOpts();
+    var aligned = E.formatAlignedResult(res.fVal, res.U, opts);
+    var isFormula = res.mode === 'formula';
+    var uLabel = res.kFactor === 1 ? 'u_c' : ('U (k=' + res.kFactor + ')');
+    var uHtmlLabel = res.kFactor === 1 ? '<i>u<sub>c</sub></i>' : ('<i>U</i> (<i>k</i>=' + res.kFactor + ')');
 
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    ta.style.top = '-9999px';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    try {
-      document.execCommand('copy');
-      return true;
-    } catch(e) {
-      return false;
-    } finally {
-      document.body.removeChild(ta);
+    var html = '';
+    if (opts.displayMode === 'report') {
+      html += '<div class="report-card">';
+      html += '<div class="report-title">规范修约表达（可直接抄入实验报告）</div>';
+      html += '<div class="report-expr">f = ' + escapeHtml(aligned.text) + '</div>';
+      html += '<div class="report-sub">相对不确定度 E<sub>r</sub> = ' + escapeHtml(aligned.relPct) +
+              (res.kFactor !== 1 ? ' &emsp;|&emsp; 包含因子 k = ' + res.kFactor : '') +
+              (isFormula ? ' &emsp;|&emsp; 公式：<code>' + escapeHtml(res.formula) + '</code>' : '') + '</div>';
+      html += '</div>';
     }
-  }
 
-  const copyBtnLabel = copyResultBtn.querySelector('.btn-label');
-
-  copyResultBtn.addEventListener('click', function() {
-    var text = resultArea._plainText || '';
-    if (!text.trim()) {
-      showToast('还没有可复制的结果', { type:'warn', duration: 2500 });
-      return;
+    html += '<div class="table-scroll"><table class="result-table"><thead><tr>';
+    html += '<th scope="col">名称</th><th scope="col"><i>x<sub>i</sub></i></th><th scope="col"><i>u<sub>A</sub></i></th><th scope="col"><i>u<sub>B</sub></i></th><th scope="col"><i>u<sub>i</sub></i></th>';
+    if (isFormula) {
+      html += '<th scope="col">灵敏系数 &part;<i>f</i>/&part;<i>x<sub>i</sub></i></th><th scope="col">|&part;<i>f</i>/&part;<i>x<sub>i</sub></i>| &middot; <i>u<sub>i</sub></i></th>';
+    } else {
+      html += '<th scope="col">系数 <i>c<sub>i</sub></i></th><th scope="col"><i>u<sub>i</sub></i> / |<i>x<sub>i</sub></i>|</th><th scope="col">|<i>c<sub>i</sub></i>| &middot; <i>u<sub>i</sub></i>/|<i>x<sub>i</sub></i>|</th>';
     }
-    copyText(text).then(function(ok) {
-      if (ok) {
-        copyBtnLabel.textContent = '已复制';
-        copyResultBtn.classList.add('copied');
-        announce('结果已复制到剪贴板');
-        setTimeout(function() {
-          copyBtnLabel.textContent = '复制结果';
-          copyResultBtn.classList.remove('copied');
-        }, 2000);
+    html += '<th scope="col">方差贡献占比</th></tr></thead><tbody>';
+
+    var plain = '';
+    var md = '';
+    var latexSteps = [];
+
+    if (isFormula) {
+      plain += '名称\tx\tuA\tuB\tu_i\t∂f/∂x_i\t|∂f/∂x_i|*u_i\t贡献占比(%)\n';
+      md += '| 名称 | $x_i$ | $u_A$ | $u_B$ | $u_i$ | $\\partial f/\\partial x_i$ | $|\\partial f/\\partial x_i| u_i$ | 贡献占比 |\n|---|---|---|---|---|---|---|---|\n';
+    } else {
+      plain += '名称\tx\tuA\tuB\tu_i\tcoeff\tu_i/|x_i|\t|c_i|*u_i/|x_i|\t贡献占比(%)\n';
+      md += '| 名称 | $x_i$ | $u_A$ | $u_B$ | $u_i$ | $c_i$ | $u_i/|x_i|$ | $|c_i| u_i/|x_i|$ | 贡献占比 |\n|---|---|---|---|---|---|---|---|---|\n';
+    }
+
+    res.rows.forEach(function(r){
+      var pctStr = r.contribPct.toFixed(1) + '%';
+      html += '<tr>';
+      html += '<td class="col-name">' + escapeHtml(r.name) + '</td>';
+      html += '<td class="col-val">' + E.fmtSci12(r.x) + '</td>';
+      html += '<td class="col-val">' + E.fmtSci12(r.uA) + '</td>';
+      html += '<td class="col-val">' + E.fmtSci12(r.uB) + '</td>';
+      html += '<td class="col-val">' + E.fmtSci12(r.ui) + '</td>';
+      if (isFormula) {
+        html += '<td class="col-val">' + E.fmtSci12(r.partial) + '</td>';
+        html += '<td class="col-val">' + E.fmtSci12(r.absContrib) + '</td>';
+        plain += [r.name, E.fmtSci12(r.x), E.fmtSci12(r.uA), E.fmtSci12(r.uB), E.fmtSci12(r.ui), E.fmtSci12(r.partial), E.fmtSci12(r.absContrib), pctStr].join('\t') + '\n';
+        md += '| ' + [r.name, E.fmtCompact(r.x,6), E.fmtCompact(r.uA,5), E.fmtCompact(r.uB,5), E.fmtCompact(r.ui,5), E.fmtCompact(r.partial,5), E.fmtCompact(r.absContrib,5), pctStr].join(' | ') + ' |\n';
+        latexSteps.push('(' + E.fmtCompact(r.partial, 5) + ' \\times ' + E.fmtCompact(r.ui, 5) + ')^2');
       } else {
-        showToast('复制失败，请手动选择复制', { type:'error', duration: 3000 });
+        html += '<td class="col-val">' + r.coeff + '</td>';
+        html += '<td class="col-val">' + E.fmtSci12(r.rawRel) + '</td>';
+        html += '<td class="col-val">' + E.fmtSci12(r.weightedRel) + '</td>';
+        plain += [r.name, E.fmtSci12(r.x), E.fmtSci12(r.uA), E.fmtSci12(r.uB), E.fmtSci12(r.ui), r.coeff, E.fmtSci12(r.rawRel), E.fmtSci12(r.weightedRel), pctStr].join('\t') + '\n';
+        md += '| ' + [r.name, E.fmtCompact(r.x,6), E.fmtCompact(r.uA,5), E.fmtCompact(r.uB,5), E.fmtCompact(r.ui,5), r.coeff, E.fmtCompact(r.rawRel,5), E.fmtCompact(r.weightedRel,5), pctStr].join(' | ') + ' |\n';
+        latexSteps.push('(' + Math.abs(r.coeff) + ' \\times \\frac{' + E.fmtCompact(r.ui, 5) + '}{' + E.fmtCompact(Math.abs(r.x), 6) + '})^2');
       }
+      html += '<td><div class="contrib-bar-wrap"><div class="contrib-bar"><div class="contrib-fill" style="width:' + Math.min(100, r.contribPct).toFixed(1) + '%"></div></div><span class="contrib-pct">' + pctStr + '</span></div></td>';
+      html += '</tr>';
     });
-  });
+    html += '</tbody></table></div>';
+
+    var relStr = Number.isFinite(res.relExpanded) ? E.fmtSci12(res.relExpanded) : 'N/A (f = 0)';
+    html += '<div class="result-summary">';
+    html += '<div class="eq-row"><span class="eq-label">主物理量 <i>f</i></span><span class="eq-value">= ' + E.fmtSci12(res.fVal) + '</span></div>';
+    html += '<div class="eq-row"><span class="eq-label">合成标准不确定度 <i>u<sub>c</sub></i></span><span class="eq-value">= ' + E.fmtSci12(res.uc) + '</span></div>';
+    if (res.kFactor !== 1) {
+      html += '<div class="eq-row"><span class="eq-label">扩展不确定度 ' + uHtmlLabel + '</span><span class="eq-value">= ' + E.fmtSci12(res.U) + '</span></div>';
+    }
+    html += '<div class="eq-row eq-final"><span class="eq-label">相对不确定度 ' + uHtmlLabel + ' / |<i>f</i>|</span><span class="eq-value">= ' + relStr + ' (' + escapeHtml(aligned.relPct) + ')</span></div>';
+    html += '</div>';
+
+    var latexCode = isFormula
+      ? 'u_c(f) = \\sqrt{' + latexSteps.join(' + ') + '} = ' + E.fmtCompact(res.uc, 6) + '\n'
+      : '\\frac{u_c}{f} = \\sqrt{' + latexSteps.join(' + ') + '} = ' + E.fmtCompact(res.relTotal, 6) + '\n';
+    if (res.kFactor !== 1) {
+      latexCode += 'U = ' + res.kFactor + ' \\cdot u_c = ' + E.fmtCompact(res.U, 6) + '\n';
+    }
+    latexCode += 'f = ' + aligned.latex + ', \\quad E_r = ' + aligned.relPct.replace('%', '\\%');
+
+    html += '<details class="derivation"><summary>查看代入数值的 LaTeX 推导过程</summary><pre>' + escapeHtml(latexCode) + '</pre></details>';
+
+    plain += '\n主物理量 f = ' + E.fmtSci12(res.fVal) + '\n';
+    plain += '合成标准不确定度 uc = ' + E.fmtSci12(res.uc) + '\n';
+    if (res.kFactor !== 1) plain += '扩展不确定度 ' + uLabel + ' = ' + E.fmtSci12(res.U) + '\n';
+    plain += '相对不确定度 = ' + relStr + ' (' + aligned.relPct + ')\n';
+    plain += '规范修约结果: f = ' + aligned.text + '\n';
+
+    md += '\n- **主物理量** $f = ' + E.fmtCompact(res.fVal, 6) + '$\n';
+    md += '- **合成标准不确定度** $u_c = ' + E.fmtCompact(res.uc, 6) + '$\n';
+    if (res.kFactor !== 1) md += '- **扩展不确定度** $U = ' + E.fmtCompact(res.U, 6) + '$ ($k=' + res.kFactor + '$)\n';
+    md += '- **规范表达**：$f = ' + aligned.latex + '$，$E_r = ' + aligned.relPct + '$\n';
+
+    resultArea.innerHTML = html;
+    resultArea.classList.remove('is-empty');
+    resultArea._plainText = plain;
+    resultArea._latexText = latexCode;
+    resultArea._mdText = md;
+    resultActions.style.display = 'flex';
+
+    var summary = (isFormula ? '[公式] ' : '[幂函数] ') + '<i>f</i> = ' + escapeHtml(aligned.text) + ' (<i>E<sub>r</sub></i> = ' + escapeHtml(aligned.relPct) + ')';
+    addHistory(summary, html, plain, rawState);
+    announce('计算完成。结果 f = ' + aligned.text);
+    scrollToEl(resultArea);
+  }
 
   function setResultEmpty(text) {
     resultArea.innerHTML = text || '结果将在此显示。';
     resultArea.classList.add('is-empty');
     resultArea._plainText = '';
+    resultArea._latexText = '';
+    resultArea._mdText = '';
   }
 
-  clearResultBtn.addEventListener('click', function() {
+  copyResultBtn.addEventListener('click', function(){
+    if (!resultArea._plainText) return;
+    copyWithFeedback(resultArea._plainText, 'TSV 结果');
+  });
+  copyLatexBtn.addEventListener('click', function(){
+    if (!resultArea._latexText) return;
+    copyWithFeedback(resultArea._latexText, 'LaTeX 公式');
+  });
+  copyMarkdownBtn.addEventListener('click', function(){
+    if (!resultArea._mdText) return;
+    copyWithFeedback(resultArea._mdText, 'Markdown 表格');
+  });
+  clearResultBtn.addEventListener('click', function(){
     setResultEmpty();
     resultActions.style.display = 'none';
   });
 
-  // ==================== 主合成计算 ====================
-  function doMainCalc(names, xi, uA, uB, coeff, fVal, manualRels, rawStrs) {
-    var manIdx = 0;
-    const ux = [], urel = [];
-    for(let i=0;i<xi.length;i++){
-      const uxi = Math.sqrt(uA[i]*uA[i] + uB[i]*uB[i]) * coeff[i];
-      ux.push(uxi);
-      if(Math.abs(xi[i]) > 0){
-        urel.push( uxi / Math.abs(xi[i]) );
-      } else {
-        if (manualRels && manIdx < manualRels.length) {
-          urel.push(manualRels[manIdx++]);
-        } else {
-          urel.push(0);
-        }
-      }
-    }
-
-    let rel2 = 0;
-    for(var rIdx = 0; rIdx < urel.length; rIdx++) rel2 += urel[rIdx]*urel[rIdx];
-    const rel_total = Math.sqrt(rel2);
-    const uc = Math.abs(fVal) * rel_total;
-
-    // ---- 纯文本版本（用于复制） ----
-    let plainText = '';
-    plainText += '名称\t x\t uA\t uB\t coeff\t u_x\t ui/xi\n';
-    for(let i=0;i<xi.length;i++){
-      plainText += names[i] + '\t' + fmtSci12(xi[i]) + '\t' + fmtSci12(uA[i]) + '\t' + fmtSci12(uB[i]) + '\t' + coeff[i] + '\t' + fmtSci12(ux[i]) + '\t' + fmtSci12(urel[i]) + '\n';
-    }
-    plainText += '\n主物理量 f = ' + fmtSci12(fVal) + '\n';
-    plainText += '合成标准不确定度 uc = ' + fmtSci12(uc) + '\n';
-    plainText += '相对不确定度 uc/f = ' + (Math.abs(fVal)>0 ? fmtSci12(uc/Math.abs(fVal)) : 'N/A (f=0)') + '\n';
-
-    // ---- HTML 版本（表格 + 格式化公式） ----
-    var html = '';
-    html += '<table class="result-table"><thead><tr>';
-    html += '<th scope="col">名称</th>';
-    html += '<th scope="col"><i>x</i></th>';
-    html += '<th scope="col"><i>u</i><sub>A</sub></th>';
-    html += '<th scope="col"><i>u</i><sub>B</sub></th>';
-    html += '<th scope="col">coeff</th>';
-    html += '<th scope="col"><i>u<sub>x</sub></i></th>';
-    html += '<th scope="col"><i>u<sub>i</sub></i> / <i>x<sub>i</sub></i></th>';
-    html += '</tr></thead><tbody>';
-    for(var ti=0; ti<xi.length; ti++){
-      html += '<tr>';
-      html += '<td class="col-name">' + escapeHtml(names[ti]) + '</td>';
-      html += '<td class="col-val">' + fmtSci12(xi[ti]) + '</td>';
-      html += '<td class="col-val">' + fmtSci12(uA[ti]) + '</td>';
-      html += '<td class="col-val">' + fmtSci12(uB[ti]) + '</td>';
-      html += '<td class="col-val">' + coeff[ti] + '</td>';
-      html += '<td class="col-val">' + fmtSci12(ux[ti]) + '</td>';
-      html += '<td class="col-val">' + fmtSci12(urel[ti]) + '</td>';
-      html += '</tr>';
-    }
-    html += '</tbody></table>';
-
-    // 公式汇总区
-    var ucOverF = (Math.abs(fVal)>0) ? fmtSci12(uc/Math.abs(fVal)) : 'N/A (<i>f</i> = 0)';
-    html += '<div class="result-summary">';
-    html += '<div class="eq-row"><span class="eq-label">主物理量 <i>f</i></span><span class="eq-value">= ' + fmtSci12(fVal) + '</span></div>';
-    html += '<div class="eq-row"><span class="eq-label"><i>u<sub>c</sub></i> = <span class="sqrt">&Sigma;(<i>u<sub>i</sub></i>/<i>x<sub>i</sub></i>)<sup>2</sup></span> &middot; |<i>f</i>|</span><span class="eq-value">= ' + fmtSci12(uc) + '</span></div>';
-    html += '<div class="eq-row eq-final"><span class="eq-label">相对不确定度 <i>u<sub>c</sub></i> / <i>f</i></span><span class="eq-value">= ' + ucOverF + '</span></div>';
-    html += '</div>';
-
-    resultArea.innerHTML = html;
-    resultArea.classList.remove('is-empty');
-    // 将纯文本挂到 DOM 上供复制按钮使用
-    resultArea._plainText = plainText;
-    resultActions.style.display = 'flex';
-
-    // 添加到历史
-    var summary = '<i>f</i> = ' + fmtSci12(fVal) + ', <i>u<sub>c</sub></i> = ' + fmtSci12(uc);
-    addHistory(summary, html, plainText, rawStrs);
-
-    announce('计算完成。合成标准不确定度 uc = ' + fmtSci12(uc) + '，相对不确定度 = ' +
-             (Math.abs(fVal)>0 ? fmtSci12(uc/Math.abs(fVal)) : '不适用，f 为 0'));
-    scrollToEl(resultArea);
-
-    return plainText;
-  }
-
-  computeBtn.addEventListener('click', async function(){
+  document.getElementById('compute').addEventListener('click', async function(){
     setResultEmpty();
     resultActions.style.display = 'none';
-    const rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
-    if(rows.length === 0){
-      showToast('请先添加至少一行分物理量', { type:'warn', duration: 3000 });
-      return;
-    }
-    const names=[], xi=[], uA=[], uB=[], coeff=[];
-    const rawX=[], rawA=[], rawB=[], rawC=[];
-    for(let i=0;i<rows.length;i++){
-      const r = rows[i];
+    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+    if (rows.length === 0) { showToast('请先添加至少一行分物理量', { type:'warn', duration: 3000 }); return; }
+
+    var items = [];
+    var rawRows = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
       r.querySelectorAll('.input-invalid').forEach(function(el){ markInput(el, 'none'); });
-      const name = r.querySelector('.name').value.trim();
-      if(!name){
-        focusRowError(r, '.name');
-        showToast('第 ' + (i+1) + ' 行 名称不能为空', { type:'warn', duration: 3000 });
-        return;
-      }
-      names.push(name);
-      const xs = r.querySelector('.x').value;
-      const as = r.querySelector('.a').value;
-      const bs = r.querySelector('.b').value;
-      const cs = r.querySelector('.coeff').value;
-      const xv = parseNum(xs);
-      const av = parseNum(as);
-      const bv = parseNum(bs);
-      let cv = parseNum(cs);
-      if(Number.isNaN(xv) || Number.isNaN(av) || Number.isNaN(bv) || Number.isNaN(cv)){
-        var bad = Number.isNaN(xv) ? '.x' : (Number.isNaN(av) ? '.a' : (Number.isNaN(bv) ? '.b' : '.coeff'));
+      var name = r.querySelector('.name').value.trim();
+      if (!name) { focusRowError(r, '.name'); showToast('第 ' + (i+1) + ' 行名称不能为空', { type:'warn', duration: 3000 }); return; }
+      var xs = r.querySelector('.x').value, as = r.querySelector('.a').value, bs = r.querySelector('.b').value, cs = r.querySelector('.coeff').value;
+      var xv = E.parseNum(xs), av = E.parseNum(as), bv = E.parseNum(bs), cv = multiMode === 'power' ? E.parseNum(cs) : 1;
+      if (Number.isNaN(xv) || Number.isNaN(av) || av < 0 || Number.isNaN(bv) || bv < 0 || Number.isNaN(cv)) {
+        var bad = Number.isNaN(xv) ? '.x' : ((Number.isNaN(av) || av < 0) ? '.a' : ((Number.isNaN(bv) || bv < 0) ? '.b' : '.coeff'));
         focusRowError(r, bad);
-        showToast('第 ' + (i+1) + ' 行 数值无效，请检查 x / uA / uB / coeff', { type:'warn', duration: 3000 });
+        showToast('第 ' + (i+1) + ' 行数值无效（uA、uB 须为非负数）', { type:'warn', duration: 3500 });
         return;
       }
-      xi.push(xv); uA.push(av); uB.push(bv); coeff.push(cv);
-      rawX.push(xs); rawA.push(as); rawB.push(bs); rawC.push(cs);
+      items.push({ name: name, x: xv, uA: av, uB: bv, coeff: cv });
+      rawRows.push({ name: name, x: xs, a: as, b: bs, coeff: cs });
     }
 
-    const fStr = fValInput.value.trim();
-    const fVal = parseNum(fStr);
-    if(Number.isNaN(fVal)){
-      markInput(fValInput, 'invalid');
-      scrollToEl(fValInput);
-      fValInput.focus();
+    var opts = getRoundOpts();
+    if (multiMode === 'formula') {
+      var fExpr = (formulaInput.value || '').trim();
+      try {
+        var resF = E.computeFormulaSynthesis(fExpr, items, opts.kFactor);
+        renderSynthesisResult(resF, { mode: 'formula', formula: fExpr, rows: rawRows });
+      } catch(err) {
+        showToast(escapeHtml(err.message), { type:'error', duration: 4500 });
+        formulaInput.focus();
+      }
+      return;
+    }
+
+    // 幂函数模式
+    var fStr = fValInput.value.trim();
+    var fVal = E.parseNum(fStr);
+    if (Number.isNaN(fVal)) {
+      markInput(fValInput, 'invalid'); scrollToEl(fValInput); fValInput.focus();
       showToast('主物理量 f 输入无效，请填写数值', { type:'warn', duration: 3000 });
       return;
     }
 
-    const rawStrs = { names: names, x: rawX, uA: rawA, uB: rawB, coeff: rawC, f: fStr };
-
-    // 检查是否有 x=0 的情况
     var zeroIndices = [];
-    for(var zi = 0; zi < xi.length; zi++) {
-      if (Math.abs(xi[zi]) === 0) zeroIndices.push(zi);
+    for (var zi = 0; zi < items.length; zi++) {
+      if (Math.abs(items[zi].x) === 0) zeroIndices.push(zi);
+    }
+    if (zeroIndices.length > 0) {
+      var manualRels = await showZeroXOverlay({ items: items, zeroIndices: zeroIndices });
+      if (manualRels === null) { setResultEmpty('计算已取消。'); return; }
+      zeroIndices.forEach(function(idx, k){ items[idx].manualRel = manualRels[k]; });
     }
 
-    if (zeroIndices.length > 0) {
-      // 使用遮罩层替代 prompt
-      var manualRels = await showZeroXOverlay({
-        names: names, xi: xi, uA: uA, uB: uB, coeff: coeff,
-        fVal: fVal, zeroIndices: zeroIndices
-      });
-      if (manualRels === null) {
-        setResultEmpty('计算已取消。');
-        return;
-      }
-      doMainCalc(names, xi, uA, uB, coeff, fVal, manualRels, rawStrs);
-    } else {
-      doMainCalc(names, xi, uA, uB, coeff, fVal, null, rawStrs);
-    }
+    var resP = E.computePowerSynthesis(items, fVal, opts.kFactor);
+    renderSynthesisResult(resP, { mode: 'power', f: fStr, rows: rawRows });
   });
 
-  // ==================== A类计算逻辑 ====================
-  function parseValueList(text){
-    return (text || '').trim().split(/[\s,;]+/).filter(function(s){ return s.length > 0; });
-  }
+  // ==================== 1. A 类面板逻辑 ====================
+  var a_name = document.getElementById('a_name');
+  var a_n = document.getElementById('a_n');
+  var a_tmode = document.getElementById('a_tmode');
+  var a_outlier = document.getElementById('a_outlier');
+  var a_values = document.getElementById('a_values');
+  var a_values_hint = document.getElementById('a_values_hint');
+  var aResult = document.getElementById('aResult');
+
+  bindPreview(a_n, document.getElementById('a_n_hint'), { intOnly: true, minVal: 2 });
 
   function updateValuesHint() {
     var parts = parseValueList(a_values.value);
-    if (parts.length === 0) {
-      a_values_hint.textContent = '';
-      a_values_hint.className = 'preview-hint';
-      return;
-    }
-    var bad = 0;
-    for (var i = 0; i < parts.length; i++) {
-      if (Number.isNaN(parseNum(parts[i]))) bad++;
-    }
+    if (parts.length === 0) { a_values_hint.textContent = ''; a_values_hint.className = 'preview-hint'; return; }
+    var bad = parts.filter(function(p){ return Number.isNaN(E.parseNum(p)); }).length;
     var nStr = (a_n.value || '').trim();
-    var nVal = parseInt(nStr, 10);
+    var nVal = E.parseStrictInt(nStr);
     if (bad > 0) {
       a_values_hint.textContent = '检测到 ' + parts.length + ' 个数值，其中 ' + bad + ' 个无效';
+      a_values_hint.className = 'preview-hint invalid';
+    } else if (parts.length < 2) {
+      a_values_hint.textContent = '目前仅检测到 1 个数值，A 类不确定度至少需要 2 个测量值';
       a_values_hint.className = 'preview-hint invalid';
     } else if (nStr !== '' && !Number.isNaN(nVal) && nVal !== parts.length) {
       a_values_hint.textContent = '检测到 ' + parts.length + ' 个有效数值，与 n = ' + nVal + ' 不一致，将按 ' + parts.length + ' 个计算';
@@ -1418,245 +2498,557 @@
       a_values_hint.className = 'preview-hint valid';
     }
   }
-
   a_values.addEventListener('input', updateValuesHint);
   a_n.addEventListener('input', updateValuesHint);
 
-  computeA.addEventListener('click', function(){
+  function runACalc() {
     aResult.innerHTML = '';
-    const name = (a_name.value || '').trim();
-    if(!name){ scrollToEl(a_name); a_name.focus(); showToast('请填写物理量名称', { type:'warn', duration: 3000 }); return; }
-    const nStr = (a_n.value || '').trim();
-    const nVal = parseInt(nStr, 10);
-    if(nStr !== '' && (Number.isNaN(nVal) || nVal < 2)){ scrollToEl(a_n); a_n.focus(); showToast('测量次数 n 必须是整数且 >= 2', { type:'warn', duration: 3000 }); return; }
-    const valsText = (a_values.value || '').trim();
-    if(!valsText){ scrollToEl(a_values); a_values.focus(); showToast('请填写测量值', { type:'warn', duration: 3000 }); return; }
-    const parts = parseValueList(valsText);
-    const nums = [];
-    for(let i=0;i<parts.length;i++){
-      const v = parseNum(parts[i]);
-      if(Number.isNaN(v)){ showToast('第 ' + (i+1) + ' 个测量值无效：' + escapeHtml(parts[i]), { type:'warn', duration: 3000 }); return; }
+    var name = (a_name.value || '').trim();
+    if (!name) { scrollToEl(a_name); a_name.focus(); showToast('请填写物理量名称', { type:'warn', duration: 3000 }); return; }
+    var nStr = (a_n.value || '').trim();
+    if (nStr !== '') {
+      var nVal = E.parseStrictInt(nStr);
+      if (Number.isNaN(nVal) || nVal < 2) {
+        markInput(a_n, 'invalid'); scrollToEl(a_n); a_n.focus();
+        showToast('测量次数 n 必须是整数且 >= 2', { type:'warn', duration: 3000 }); return;
+      }
+    }
+    var parts = parseValueList(a_values.value);
+    if (parts.length < 2) {
+      scrollToEl(a_values); a_values.focus();
+      showToast('A 类不确定度至少需要 2 个有效测量值', { type:'warn', duration: 3000 }); return;
+    }
+    var nums = [];
+    for (var i = 0; i < parts.length; i++) {
+      var v = E.parseNum(parts[i]);
+      if (Number.isNaN(v)) { showToast('第 ' + (i+1) + ' 个测量值无效：' + escapeHtml(parts[i]), { type:'warn', duration: 3000 }); return; }
       nums.push(v);
     }
-    const m = nums.length;
-    let sum = 0;
-    for(var si=0; si<nums.length; si++) sum += nums[si];
-    const mean = sum / m;
-    let s2 = 0;
-    for(var vi=0; vi<nums.length; vi++) s2 += (nums[vi] - mean) * (nums[vi] - mean);
-    const s = Math.sqrt(s2 / (m - 1));
-    const uA_val = s / Math.sqrt(m);
 
-    // 存储当前 A 类结果供填入表格使用
-    aResult._lastResult = { name: name, mean: mean, uA: uA_val, m: m };
-
-    // 构建偏差数据
-    var devs = [];
-    for (var di = 0; di < nums.length; di++) {
-      devs.push({ idx: di+1, value: nums[di], dev: nums[di] - mean });
-    }
+    var res = E.computeAType(nums, { tMode: a_tmode.value, outlierMode: a_outlier.value });
+    var aligned = E.formatAlignedResult(res.mean, res.uA, getRoundOpts());
+    aResult._last = { name: name, res: res, nums: nums };
 
     var html = '';
-    // 测量值明细表
-    html += '<table class="result-table" style="margin-bottom:10px"><thead><tr>';
-    html += '<th scope="col">序号</th>';
-    html += '<th scope="col">测量值 <i>x<sub>i</sub></i></th>';
-    html += '<th scope="col">偏差 <i>x<sub>i</sub></i> &minus; <i>x&#772;</i></th>';
-    html += '</tr></thead><tbody>';
-    for (var dj = 0; dj < devs.length; dj++) {
-      html += '<tr>';
-      html += '<td>' + devs[dj].idx + '</td>';
-      html += '<td class="col-val">' + fmtSci12(devs[dj].value) + '</td>';
-      html += '<td class="col-val">' + fmtSci12(devs[dj].dev) + '</td>';
-      html += '</tr>';
+    if (res.outlierIndices.length > 0) {
+      html += '<div class="note" style="border-left-color:var(--danger);background:rgba(229,57,53,0.1);margin-bottom:10px">';
+      html += '<b>检测到可疑坏值！</b>（' + escapeHtml(res.outlierCriterion) + '）&nbsp;';
+      html += '<button id="removeOutliersBtn" type="button" class="danger sm">剔除坏值并重算</button></div>';
+    } else if (res.outlierCriterion) {
+      html += '<div class="note" style="border-left-color:var(--ok);background:rgba(76,175,80,0.08);margin-bottom:10px">坏值检验通过：未发现异常数据（' + escapeHtml(res.outlierCriterion) + '）。</div>';
     }
+
+    html += '<div class="report-card" style="margin-bottom:10px"><div class="report-title">' + escapeHtml(name) + ' 规范修约结果（仅 A 类）</div>';
+    html += '<div class="report-expr">' + escapeHtml(name) + ' = ' + escapeHtml(aligned.text) + '</div>';
+    html += '<div class="report-sub">相对不确定度 ' + escapeHtml(aligned.relPct) + (res.tFactor !== 1 ? ' | t 因子 = ' + res.tFactor.toFixed(2) : '') + '</div></div>';
+
+    html += '<div class="table-scroll"><table class="result-table" style="margin-bottom:10px"><thead><tr><th>序号</th><th>测量值 <i>x<sub>i</sub></i></th><th>偏差 <i>x<sub>i</sub></i> &minus; <i>x&#772;</i></th></tr></thead><tbody>';
+    res.devs.forEach(function(d){
+      html += '<tr class="' + (d.isOutlier ? 'row-outlier' : '') + '"><td>' + d.idx + (d.isOutlier ? '<span class="outlier-tag">可疑</span>' : '') + '</td>';
+      html += '<td class="col-val">' + E.fmtSci12(d.value) + '</td><td class="col-val">' + E.fmtSci12(d.dev) + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+
+    html += '<table class="result-table"><thead><tr><th>统计量</th><th>公式</th><th>数值 (13位)</th></tr></thead><tbody>';
+    html += '<tr><td class="col-name">均值 <i>x&#772;</i></td><td>&Sigma;<i>x<sub>i</sub></i> / <i>n</i></td><td class="col-val">' + E.fmtSci12(res.mean) + '</td></tr>';
+    html += '<tr><td class="col-name">样本标准差 <i>s</i></td><td><span class="sqrt">&Sigma;(<i>x<sub>i</sub></i>&minus;<i>x&#772;</i>)<sup>2</sup>/(<i>n</i>&minus;1)</span></td><td class="col-val">' + E.fmtSci12(res.s) + '</td></tr>';
+    html += '<tr><td class="col-name">A 类不确定度 <i>u<sub>A</sub></i></td><td>' + (res.tFactor !== 1 ? '<i>t<sub>p</sub></i> &middot; ' : '') + '<i>s</i> / <span class="sqrt"><i>n</i></span></td><td class="col-val">' + E.fmtSci12(res.uA) + '</td></tr>';
     html += '</tbody></table>';
 
-    // 汇总两行表格
-    html += '<table class="result-table"><thead><tr>';
-    html += '<th scope="col">统计量</th>';
-    html += '<th scope="col">公式</th>';
-    html += '<th scope="col">数值</th>';
-    html += '</tr></thead><tbody>';
-    html += '<tr>';
-    html += '<td class="col-name">均值 <i>x&#772;</i></td>';
-    html += '<td style="font-size:0.9em"><i>x&#772;</i> = &Sigma;<i>x<sub>i</sub></i> / <i>n</i></td>';
-    html += '<td class="col-val">' + fmtSci12(mean) + '</td>';
-    html += '</tr>';
-    html += '<tr>';
-    html += '<td class="col-name">A类不确定度 <i>u</i><sub>A</sub></td>';
-    html += '<td style="font-size:0.9em"><i>u</i><sub>A</sub> = <i>s</i>/<span class="sqrt"><i>n</i></span>，<i>s</i> = <span class="sqrt">&Sigma;(<i>x<sub>i</sub></i> &minus; <i>x&#772;</i>)<sup>2</sup>/(<i>n</i>&minus;1)</span></td>';
-    html += '<td class="col-val">' + fmtSci12(uA_val) + '</td>';
-    html += '</tr>';
-    html += '</tbody></table>';
-    html += '<div style="margin-top:8px;font-size:0.85em;color:var(--muted)">样本标准差 <i>s</i> = ' + fmtSci12(s) + '&emsp;|&emsp;测量次数 <i>n</i> = ' + m + '</div>';
-    html += '<div style="margin-top:10px"><button class="fill-btn" id="fillFromA" type="button">' + SVGS.download + '<span>填入合成表格</span></button></div>';
-
+    html += '<div class="controls"><button class="fill-btn" id="fillFromA" type="button">' + SVGS.download + '<span>填入/合并到合成表格</span></button>';
+    html += '<button class="secondary sm" id="copyALatex" type="button">' + SVGS.copy + '<span>复制 LaTeX</span></button></div>';
     aResult.innerHTML = html;
 
-    document.getElementById('fillFromA').addEventListener('click', function() {
-      var d = aResult._lastResult;
-      if (!d) return;
-      // 该分量的 uA 即 A 类结果，uB 置 0（合成后 u_x 仍等于 uA）
-      newRow(d.name, fmtSci12(d.mean), fmtSci12(d.uA), '0', '1');
-      refreshAria();
-      showToast('已将 <b>' + escapeHtml(d.name) + '</b> 填入合成表格（uB 置 0，可自行修改）', { type:'success', duration: 3500 });
-      scrollToEl(document.getElementById('tbl'));
+    var rmBtn = document.getElementById('removeOutliersBtn');
+    if (rmBtn) {
+      rmBtn.addEventListener('click', function(){
+        var kept = nums.filter(function(_, idx){ return res.outlierIndices.indexOf(idx) === -1; });
+        a_values.value = kept.join(' ');
+        if (a_n.value.trim()) a_n.value = String(kept.length);
+        updateValuesHint();
+        runACalc();
+        showToast('已剔除 ' + res.outlierIndices.length + ' 个可疑坏值并重算', { type:'success', duration: 3000 });
+      });
+    }
+    document.getElementById('fillFromA').addEventListener('click', function(){
+      smartFillRow({ name: name, x: E.fmtSci12(res.mean), a: E.fmtSci12(res.uA), source: '均值与 A 类 uA', note: 'uB 默认 0，可再从 B 类合并' });
     });
-
-    announce('A 类不确定度计算完成。uA = ' + fmtSci12(uA_val));
-  });
-
-  clearA.addEventListener('click', function(){
-    a_name.value = '';
-    a_n.value = '';
-    a_values.value = '';
-    aResult.innerHTML = '';
+    document.getElementById('copyALatex').addEventListener('click', function(){
+      var lx = '\\bar{' + name + '} = ' + E.fmtCompact(res.mean, 6) + ', \\quad u_A(' + name + ') = ' + E.fmtCompact(res.uA, 5) + ' \\implies ' + name + ' = ' + aligned.latex;
+      copyWithFeedback(lx, 'A 类 LaTeX');
+    });
+    announce('A 类不确定度计算完成。uA = ' + E.fmtSci12(res.uA));
+  }
+  document.getElementById('computeA').addEventListener('click', runACalc);
+  document.getElementById('clearA').addEventListener('click', function(){
+    a_name.value = ''; a_n.value = ''; a_values.value = ''; aResult.innerHTML = '';
     updateInputPreview(a_n, document.getElementById('a_n_hint'));
     updateValuesHint();
   });
 
-  // ==================== B类计算逻辑 (delta / √3) ====================
-  computeB.addEventListener('click', function(){
-    bResult.innerHTML = '';
-    const name = (b_name.value || '').trim();
-    if(!name){ scrollToEl(b_name); b_name.focus(); showToast('请填写物理量名称', { type:'warn', duration: 3000 }); return; }
-    const deltaStr = (b_delta.value || '').trim();
-    const delta = parseNum(deltaStr);
-    if(Number.isNaN(delta)){ markInput(b_delta, 'invalid'); scrollToEl(b_delta); b_delta.focus(); showToast('delta 输入无效，请使用数字或科学计数法', { type:'warn', duration: 3000 }); return; }
-    const uB_val = delta / Math.sqrt(3);
+  // ==================== 2. B 类面板逻辑 ====================
+  var b_name = document.getElementById('b_name');
+  var b_preset = document.getElementById('b_preset');
+  var b_dist = document.getElementById('b_dist');
+  var b_delta = document.getElementById('b_delta');
+  var b_custom_wrap = document.getElementById('b_custom_wrap');
+  var b_custom_c = document.getElementById('b_custom_c');
+  var bResult = document.getElementById('bResult');
 
-    bResult._lastResult = { name: name, delta: delta, uB: uB_val };
-
-    bResult.innerHTML =
-      '<b>' + escapeHtml(name) + '</b> 仪器 <i>&#916;</i> = ' + fmtSci12(delta) +
-      ' ，B类不确定度 <i>u</i><sub>B</sub> = <i>&#916;</i>/<span class="sqrt">3</span> = ' + fmtSci12(uB_val) +
-      '<div style="margin-top:10px"><button class="fill-btn" id="fillFromB" type="button">' + SVGS.download + '<span>填入合成表格</span></button></div>';
-
-    document.getElementById('fillFromB').addEventListener('click', function() {
-      var d = bResult._lastResult;
-      if (!d) return;
-      // B 类没有测量值 x：uA 置 0，x 留空需用户补充
-      var tr = newRow(d.name, '', '0', fmtSci12(d.uB), '1');
-      refreshAria();
-      var xInp = tr.querySelector('.x');
-      scrollToEl(tr);
-      xInp.focus();
-      showToast('已填入 <b>' + escapeHtml(d.name) + '</b>（uA 置 0）。请补充该行的<b>测量值 x</b> 后再计算', { type:'warn', duration: 6000 });
-    });
-
-    announce('B 类不确定度计算完成。uB = ' + fmtSci12(uB_val));
+  bindPreview(b_delta, document.getElementById('b_delta_hint'), { nonNegative: true });
+  b_preset.addEventListener('change', function(){
+    if (b_preset.value) {
+      b_delta.value = b_preset.value;
+      updateInputPreview(b_delta, document.getElementById('b_delta_hint'), { nonNegative: true });
+    }
+  });
+  b_dist.addEventListener('change', function(){
+    b_custom_wrap.style.display = b_dist.value === 'custom' ? '' : 'none';
   });
 
-  clearB.addEventListener('click', function(){
-    b_name.value = '';
-    b_delta.value = '';
+  function runBCalc() {
     bResult.innerHTML = '';
-    updateInputPreview(b_delta, document.getElementById('b_delta_hint'));
+    var name = (b_name.value || '').trim();
+    if (!name) { scrollToEl(b_name); b_name.focus(); showToast('请填写物理量名称', { type:'warn', duration: 3000 }); return; }
+    var delta = E.parseNum(b_delta.value);
+    if (Number.isNaN(delta) || delta < 0) {
+      markInput(b_delta, 'invalid'); scrollToEl(b_delta); b_delta.focus();
+      showToast('仪器极限误差 Δ 必须为非负数值', { type:'warn', duration: 3000 }); return;
+    }
+    var customC = E.parseNum(b_custom_c.value);
+    try {
+      var res = E.computeBType(delta, b_dist.value, customC);
+      bResult.innerHTML =
+        '<b>' + escapeHtml(name) + '</b>：&Delta; = <code>' + E.fmtSci12(res.delta) + '</code>，B 类不确定度 <i>u<sub>B</sub></i> = ' + escapeHtml(res.formulaText) + ' = <b><code>' + E.fmtSci12(res.uB) + '</code></b>' +
+        '<div class="controls"><button class="fill-btn" id="fillFromB" type="button">' + SVGS.download + '<span>填入/合并到合成表格</span></button>' +
+        '<button class="secondary sm" id="copyBLatex" type="button">' + SVGS.copy + '<span>复制 LaTeX</span></button></div>';
+      document.getElementById('fillFromB').addEventListener('click', function(){
+        smartFillRow({ name: name, b: E.fmtSci12(res.uB), source: 'B 类 uB', note: '若为新建行请补充测量值 x', focusX: true, warn: false });
+      });
+      document.getElementById('copyBLatex').addEventListener('click', function(){
+        copyWithFeedback('u_B(' + name + ') = \\frac{' + E.fmtCompact(res.delta, 5) + '}{' + res.latexDenom + '} = ' + E.fmtCompact(res.uB, 5), 'B 类 LaTeX');
+      });
+      announce('B 类不确定度计算完成。uB = ' + E.fmtSci12(res.uB));
+    } catch(err) {
+      showToast(escapeHtml(err.message), { type:'error', duration: 3500 });
+    }
+  }
+  document.getElementById('computeB').addEventListener('click', runBCalc);
+  document.getElementById('clearB').addEventListener('click', function(){
+    b_name.value = ''; b_delta.value = ''; b_preset.value = ''; bResult.innerHTML = '';
+    updateInputPreview(b_delta, document.getElementById('b_delta_hint'), { nonNegative: true });
   });
 
-  // ==================== 手动合成逻辑 ====================
-  computeM.addEventListener('click', function(){
+  // ==================== 3. 手动 A+B 合成逻辑 ====================
+  var m_name = document.getElementById('m_name');
+  var m_x = document.getElementById('m_x');
+  var m_uA = document.getElementById('m_uA');
+  var m_uB = document.getElementById('m_uB');
+  var mResult = document.getElementById('mResult');
+  bindPreview(m_x, document.getElementById('m_x_hint'));
+  bindPreview(m_uA, document.getElementById('m_uA_hint'), { nonNegative: true });
+  bindPreview(m_uB, document.getElementById('m_uB_hint'), { nonNegative: true });
+
+  function runMCalc() {
     mResult.innerHTML = '';
-    const name = (m_name.value || '').trim();
-    if(!name){ scrollToEl(m_name); m_name.focus(); showToast('请填写物理量名称', { type:'warn', duration: 3000 }); return; }
-    const xStr = (m_x.value || '').trim();
-    const xVal = parseNum(xStr);
-    const uAstr = (m_uA.value || '').trim();
-    const uBstr = (m_uB.value || '').trim();
-    const uA_val = parseNum(uAstr);
-    const uB_val = parseNum(uBstr);
-    if(Number.isNaN(uA_val) || Number.isNaN(uB_val)){
-      var badEl = Number.isNaN(uA_val) ? m_uA : m_uB;
-      markInput(badEl, 'invalid');
-      scrollToEl(badEl);
-      badEl.focus();
-      showToast('uA 或 uB 输入无效', { type:'warn', duration: 3000 });
-      return;
+    var name = (m_name.value || '').trim();
+    if (!name) { scrollToEl(m_name); m_name.focus(); showToast('请填写物理量名称', { type:'warn', duration: 3000 }); return; }
+    var xVal = E.parseNum(m_x.value);
+    var uA_val = E.parseNum(m_uA.value);
+    var uB_val = E.parseNum(m_uB.value);
+    if (Number.isNaN(uA_val) || uA_val < 0 || Number.isNaN(uB_val) || uB_val < 0) {
+      var badEl = (Number.isNaN(uA_val) || uA_val < 0) ? m_uA : m_uB;
+      markInput(badEl, 'invalid'); scrollToEl(badEl); badEl.focus();
+      showToast('uA 和 uB 必须为非负数值', { type:'warn', duration: 3000 }); return;
     }
-
-    const sumsq = uA_val*uA_val + uB_val*uB_val;
-    const u_comb = Math.sqrt(sumsq);
-
-    let relStr = 'N/A（未提供 x 或 x = 0）';
-    if(!Number.isNaN(xVal) && Math.abs(xVal) > 0){
-      relStr = fmtSci12(u_comb / Math.abs(xVal));
-    }
-
-    mResult._lastResult = { name: name, uA: uA_val, uB: uB_val, u_comb: u_comb, xVal: xVal, sumsq: sumsq };
+    var sumsq = uA_val * uA_val + uB_val * uB_val;
+    var u_comb = Math.sqrt(sumsq);
+    var relStr = (!Number.isNaN(xVal) && Math.abs(xVal) > 0) ? E.fmtSci12(u_comb / Math.abs(xVal)) : 'N/A（未提供 x 或 x = 0）';
 
     var html = '';
-    html += '<b>' + escapeHtml(name) + '</b> 合成结果';
-    html += '<table class="result-table" style="margin-top:6px"><thead><tr>';
-    html += '<th scope="col">项目</th>';
-    html += '<th scope="col">公式</th>';
-    html += '<th scope="col">数值</th>';
-    html += '</tr></thead><tbody>';
-    html += '<tr>';
-    html += '<td class="col-name"><i>u</i><sub>A</sub><sup>2</sup> + <i>u</i><sub>B</sub><sup>2</sup></td>';
-    html += '<td style="font-size:0.9em"><i>u</i><sub>A</sub><sup>2</sup> + <i>u</i><sub>B</sub><sup>2</sup></td>';
-    html += '<td class="col-val">' + fmtSci12(sumsq) + '</td>';
-    html += '</tr>';
-    html += '<tr>';
-    html += '<td class="col-name">合成不确定度 <i>u</i></td>';
-    html += '<td style="font-size:0.9em"><i>u</i> = <span class="sqrt"><i>u</i><sub>A</sub><sup>2</sup> + <i>u</i><sub>B</sub><sup>2</sup></span></td>';
-    html += '<td class="col-val">' + fmtSci12(u_comb) + '</td>';
-    html += '</tr>';
-    html += '<tr>';
-    html += '<td class="col-name">相对不确定度 <i>u/x</i></td>';
-    html += '<td style="font-size:0.9em"><i>u</i> / <i>x</i></td>';
-    html += '<td class="col-val">' + relStr + '</td>';
-    html += '</tr>';
+    if (!Number.isNaN(xVal)) {
+      var aligned = E.formatAlignedResult(xVal, u_comb, getRoundOpts());
+      html += '<div class="report-card" style="margin-bottom:10px"><div class="report-title">' + escapeHtml(name) + ' 规范修约结果</div>';
+      html += '<div class="report-expr">' + escapeHtml(name) + ' = ' + escapeHtml(aligned.text) + '</div>';
+      html += '<div class="report-sub">相对不确定度 ' + escapeHtml(aligned.relPct) + '</div></div>';
+    }
+    html += '<table class="result-table"><thead><tr><th>项目</th><th>公式</th><th>数值 (13位)</th></tr></thead><tbody>';
+    html += '<tr><td class="col-name"><i>u<sub>A</sub></i><sup>2</sup> + <i>u<sub>B</sub></i><sup>2</sup></td><td><i>u<sub>A</sub></i><sup>2</sup> + <i>u<sub>B</sub></i><sup>2</sup></td><td class="col-val">' + E.fmtSci12(sumsq) + '</td></tr>';
+    html += '<tr><td class="col-name">合成不确定度 <i>u</i></td><td><span class="sqrt"><i>u<sub>A</sub></i><sup>2</sup> + <i>u<sub>B</sub></i><sup>2</sup></span></td><td class="col-val">' + E.fmtSci12(u_comb) + '</td></tr>';
+    html += '<tr><td class="col-name">相对不确定度 <i>u</i>/|<i>x</i>|</td><td><i>u</i> / |<i>x</i>|</td><td class="col-val">' + relStr + '</td></tr>';
     html += '</tbody></table>';
-    html += '<div style="margin-top:10px"><button class="fill-btn" id="fillFromM" type="button">' + SVGS.download + '<span>填入合成表格</span></button></div>';
-
+    html += '<div class="controls"><button class="fill-btn" id="fillFromM" type="button">' + SVGS.download + '<span>填入/合并到合成表格</span></button></div>';
     mResult.innerHTML = html;
 
-    document.getElementById('fillFromM').addEventListener('click', function() {
-      var d = mResult._lastResult;
-      if (!d) return;
-      newRow(d.name, Number.isNaN(d.xVal) ? '' : fmtSci12(d.xVal), fmtSci12(d.uA), fmtSci12(d.uB), '1');
-      refreshAria();
-      showToast('已将 <b>' + escapeHtml(d.name) + '</b> 填入合成表格', { type:'success', duration: 3000 });
-      scrollToEl(document.getElementById('tbl'));
+    document.getElementById('fillFromM').addEventListener('click', function(){
+      smartFillRow({
+        name: name,
+        x: Number.isNaN(xVal) ? '' : E.fmtSci12(xVal),
+        a: E.fmtSci12(uA_val),
+        b: E.fmtSci12(uB_val),
+        source: 'A/B 不确定度'
+      });
     });
-
-    announce('手动合成完成。u = ' + fmtSci12(u_comb));
+  }
+  document.getElementById('computeM').addEventListener('click', runMCalc);
+  document.getElementById('clearM').addEventListener('click', function(){
+    m_name.value = ''; m_x.value = ''; m_uA.value = ''; m_uB.value = ''; mResult.innerHTML = '';
+    ['m_x','m_uA','m_uB'].forEach(function(id){ updateInputPreview(document.getElementById(id), document.getElementById(id + '_hint')); });
   });
 
-  clearM.addEventListener('click', function(){
-    m_name.value = '';
-    m_x.value = '';
-    m_uA.value = '';
-    m_uB.value = '';
-    mResult.innerHTML = '';
-    ['m_x', 'm_uA', 'm_uB'].forEach(function(id) {
-      updateInputPreview(document.getElementById(id), document.getElementById(id + '_hint'));
+  // ==================== 5. 逐差法逻辑 ====================
+  var d_name = document.getElementById('d_name');
+  var d_delta = document.getElementById('d_delta');
+  var d_values = document.getElementById('d_values');
+  var d_values_hint = document.getElementById('d_values_hint');
+  var diffResult = document.getElementById('diffResult');
+
+  d_values.addEventListener('input', function(){
+    var parts = parseValueList(d_values.value);
+    if (!parts.length) { d_values_hint.textContent = ''; d_values_hint.className = 'preview-hint'; return; }
+    var bad = parts.filter(function(p){ return Number.isNaN(E.parseNum(p)); }).length;
+    if (bad > 0) {
+      d_values_hint.textContent = '检测到 ' + parts.length + ' 个数值，其中 ' + bad + ' 个无效';
+      d_values_hint.className = 'preview-hint invalid';
+    } else if (parts.length < 4 || parts.length % 2 !== 0) {
+      d_values_hint.textContent = '已输入 ' + parts.length + ' 个数值，逐差法需要偶数个且 >= 4 个';
+      d_values_hint.className = 'preview-hint invalid';
+    } else {
+      d_values_hint.textContent = '已输入 ' + parts.length + ' 个有效数值（将配对为 ' + (parts.length/2) + ' 组逐差）';
+      d_values_hint.className = 'preview-hint valid';
+    }
+  });
+
+  document.getElementById('fillDiffSample').addEventListener('click', function(){
+    d_name.value = 'ΔL';
+    d_delta.value = '0.005';
+    d_values.value = '1.02 2.05 3.06 4.08 5.11 6.13 7.15 8.16';
+    d_values.dispatchEvent(new Event('input'));
+  });
+  document.getElementById('clearDiff').addEventListener('click', function(){
+    d_values.value = ''; d_delta.value = ''; diffResult.innerHTML = '';
+    d_values.dispatchEvent(new Event('input'));
+  });
+  document.getElementById('computeDiff').addEventListener('click', function(){
+    diffResult.innerHTML = '';
+    var parts = parseValueList(d_values.value);
+    var nums = [];
+    for (var i = 0; i < parts.length; i++) {
+      var v = E.parseNum(parts[i]);
+      if (Number.isNaN(v)) { showToast('第 ' + (i+1) + ' 个数值无效', { type:'warn', duration: 3000 }); return; }
+      nums.push(v);
+    }
+    var deltaStr = (d_delta.value || '').trim();
+    var deltaInst = deltaStr === '' ? 0 : E.parseNum(deltaStr);
+    if (Number.isNaN(deltaInst) || deltaInst < 0) { showToast('仪器误差须为非负数', { type:'warn', duration: 3000 }); return; }
+
+    try {
+      var res = E.computeSuccessiveDiff(nums, deltaInst);
+      var name = (d_name.value || '').trim() || 'Δx';
+      var opts = getRoundOpts();
+      var alignedStep = E.formatAlignedResult(res.stepMean, res.uStep, opts);
+      var alignedDiff = E.formatAlignedResult(res.meanDiff, res.uDiff, opts);
+
+      var html = '<div class="report-card" style="margin-bottom:10px">';
+      html += '<div class="report-title">逐差法规范结果（m = ' + res.m + ' 组配对）</div>';
+      html += '<div class="report-expr">单间隔均值 = ' + escapeHtml(alignedStep.text) + ' &emsp;|&emsp; ' + res.m + ' 间隔均值 = ' + escapeHtml(alignedDiff.text) + '</div>';
+      html += '<div class="report-sub">单间隔相对不确定度 ' + escapeHtml(alignedStep.relPct) + '</div></div>';
+
+      html += '<div class="table-scroll"><table class="result-table" style="margin-bottom:10px"><thead><tr><th>配对</th><th><i>x<sub>i</sub></i></th><th><i>x<sub>i+' + res.m + '</sub></i></th><th>&Delta;<i>x<sub>i</sub></i> = <i>x<sub>i+' + res.m + '</sub></i> &minus; <i>x<sub>i</sub></i></th></tr></thead><tbody>';
+      res.diffs.forEach(function(item){
+        html += '<tr><td>' + item.i + '</td><td class="col-val">' + E.fmtSci12(item.xLow) + '</td><td class="col-val">' + E.fmtSci12(item.xHigh) + '</td><td class="col-val">' + E.fmtSci12(item.diff) + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+
+      html += '<table class="result-table"><thead><tr><th>统计量</th><th>m 间隔 (&Delta;x)</th><th>单间隔 (&Delta;x / ' + res.m + ')</th></tr></thead><tbody>';
+      html += '<tr><td class="col-name">逐差均值</td><td class="col-val">' + E.fmtSci12(res.meanDiff) + '</td><td class="col-val">' + E.fmtSci12(res.stepMean) + '</td></tr>';
+      html += '<tr><td class="col-name">A 类不确定度 <i>u<sub>A</sub></i></td><td class="col-val">' + E.fmtSci12(res.uADiff) + '</td><td class="col-val">' + E.fmtSci12(res.uAStep) + '</td></tr>';
+      html += '<tr><td class="col-name">B 类不确定度 <i>u<sub>B</sub></i></td><td class="col-val">' + E.fmtSci12(res.uBDiff) + '</td><td class="col-val">' + E.fmtSci12(res.uBStep) + '</td></tr>';
+      html += '<tr><td class="col-name">合成不确定度 <i>u</i></td><td class="col-val">' + E.fmtSci12(res.uDiff) + '</td><td class="col-val">' + E.fmtSci12(res.uStep) + '</td></tr>';
+      html += '</tbody></table>';
+
+      html += '<div class="controls">';
+      html += '<button class="fill-btn" id="fillDiffStep" type="button">' + SVGS.download + '<span>将单间隔均值填入合成表格</span></button>';
+      html += '<button class="secondary sm" id="fillDiffM" type="button">' + SVGS.download + '<span>将 ' + res.m + ' 间隔均值填入合成表格</span></button>';
+      html += '<button class="secondary sm" id="copyDiffLatex" type="button">' + SVGS.copy + '<span>复制 LaTeX</span></button>';
+      html += '</div>';
+      diffResult.innerHTML = html;
+
+      document.getElementById('fillDiffStep').addEventListener('click', function(){
+        smartFillRow({ name: name, x: E.fmtSci12(res.stepMean), a: E.fmtSci12(res.uAStep), b: E.fmtSci12(res.uBStep), source: '逐差法单间隔结果' });
+      });
+      document.getElementById('fillDiffM').addEventListener('click', function(){
+        smartFillRow({ name: name, x: E.fmtSci12(res.meanDiff), a: E.fmtSci12(res.uADiff), b: E.fmtSci12(res.uBDiff), source: '逐差法 m 间隔结果' });
+      });
+      document.getElementById('copyDiffLatex').addEventListener('click', function(){
+        var lx = '\\overline{\\Delta x} = ' + alignedDiff.latex + ', \\quad \\bar{d} = \\frac{\\overline{\\Delta x}}{' + res.m + '} = ' + alignedStep.latex;
+        copyWithFeedback(lx, '逐差法 LaTeX');
+      });
+    } catch(err) {
+      showToast(escapeHtml(err.message), { type:'error', duration: 3500 });
+    }
+  });
+
+  // ==================== 6. 一元线性回归 + 原生 SVG 绘图 ====================
+  var lr_xlabel = document.getElementById('lr_xlabel');
+  var lr_ylabel = document.getElementById('lr_ylabel');
+  var lr_pairs = document.getElementById('lr_pairs');
+  var lr_pairs_hint = document.getElementById('lr_pairs_hint');
+  var lrResult = document.getElementById('lrResult');
+
+  function parsePairsText(text) {
+    var lines = (text || '').split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+    var pairs = [], badLines = [];
+    lines.forEach(function(line, idx){
+      var parts = line.split(/[\s,;]+/).filter(Boolean);
+      if (parts.length !== 2) { badLines.push(idx + 1); return; }
+      var x = E.parseNum(parts[0]), y = E.parseNum(parts[1]);
+      if (Number.isNaN(x) || Number.isNaN(y)) { badLines.push(idx + 1); return; }
+      pairs.push({ x: x, y: y });
     });
+    return { pairs: pairs, badLines: badLines };
+  }
+
+  lr_pairs.addEventListener('input', function(){
+    var parsed = parsePairsText(lr_pairs.value);
+    if (!lr_pairs.value.trim()) { lr_pairs_hint.textContent = ''; lr_pairs_hint.className = 'preview-hint'; return; }
+    if (parsed.badLines.length > 0) {
+      lr_pairs_hint.textContent = '第 ' + parsed.badLines.join(', ') + ' 行格式无效（每行应为 2 个数字）';
+      lr_pairs_hint.className = 'preview-hint invalid';
+    } else if (parsed.pairs.length < 3) {
+      lr_pairs_hint.textContent = '已解析 ' + parsed.pairs.length + ' 组数据，线性回归至少需要 3 组';
+      lr_pairs_hint.className = 'preview-hint invalid';
+    } else {
+      lr_pairs_hint.textContent = '已解析 ' + parsed.pairs.length + ' 组有效 (x, y) 数据';
+      lr_pairs_hint.className = 'preview-hint valid';
+    }
+  });
+
+  document.getElementById('fillLRSample').addEventListener('click', function(){
+    lr_xlabel.value = 'I (mA)'; lr_ylabel.value = 'U (V)';
+    lr_pairs.value = '1.0  2.08\n2.0  4.12\n3.0  6.05\n4.0  8.15\n5.0  10.18\n6.0  12.11';
+    lr_pairs.dispatchEvent(new Event('input'));
+  });
+  document.getElementById('clearLR').addEventListener('click', function(){
+    lr_pairs.value = ''; lrResult.innerHTML = '';
+    lr_pairs.dispatchEvent(new Event('input'));
+  });
+
+  function buildRegressionSvg(res, xLabel, yLabel) {
+    var W = 620, H = 360, padL = 68, padR = 26, padT = 30, padB = 48;
+    var xs = res.points.map(function(p){ return p.x; });
+    var ys = res.points.map(function(p){ return p.y; }).concat(res.points.map(function(p){ return p.yHat; }));
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var dx = (maxX - minX) || 1, dy = (maxY - minY) || 1;
+    minX -= dx * 0.08; maxX += dx * 0.08;
+    minY -= dy * 0.1;  maxY += dy * 0.1;
+
+    function sx(x){ return padL + (x - minX) / (maxX - minX) * (W - padL - padR); }
+    function sy(y){ return H - padB - (y - minY) / (maxY - minY) * (H - padT - padB); }
+
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" style="font-family:Arial,sans-serif;background:#ffffff;border-radius:6px">';
+    // 网格与刻度
+    for (var i = 0; i <= 5; i++) {
+      var xv = minX + (maxX - minX) * (i / 5);
+      var px = sx(xv);
+      svg += '<line x1="' + px.toFixed(1) + '" y1="' + padT + '" x2="' + px.toFixed(1) + '" y2="' + (H - padB) + '" stroke="#e4ecf3" stroke-width="1"/>';
+      svg += '<text x="' + px.toFixed(1) + '" y="' + (H - padB + 16) + '" text-anchor="middle" font-size="11" fill="#4b5d6e">' + E.fmtCompact(xv, 4) + '</text>';
+
+      var yv = minY + (maxY - minY) * (i / 5);
+      var py = sy(yv);
+      svg += '<line x1="' + padL + '" y1="' + py.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + py.toFixed(1) + '" stroke="#e4ecf3" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 8) + '" y="' + (py + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#4b5d6e">' + E.fmtCompact(yv, 4) + '</text>';
+    }
+    // 坐标轴框
+    svg += '<rect x="' + padL + '" y="' + padT + '" width="' + (W - padL - padR) + '" height="' + (H - padT - padB) + '" fill="none" stroke="#2c3e50" stroke-width="1.3"/>';
+    // 拟合直线
+    var x1 = minX, y1 = res.k * x1 + res.b, x2 = maxX, y2 = res.k * x2 + res.b;
+    svg += '<line x1="' + sx(x1).toFixed(1) + '" y1="' + sy(y1).toFixed(1) + '" x2="' + sx(x2).toFixed(1) + '" y2="' + sy(y2).toFixed(1) + '" stroke="#1976d2" stroke-width="2.2"/>';
+    // 散点
+    res.points.forEach(function(p){
+      svg += '<circle cx="' + sx(p.x).toFixed(1) + '" cy="' + sy(p.y).toFixed(1) + '" r="4.2" fill="#ef6c00" stroke="#ffffff" stroke-width="1.2"/>';
+    });
+    // 标题与轴名
+    var eqTitle = 'y = ' + E.fmtCompact(res.k, 5) + 'x ' + (res.b >= 0 ? '+ ' : '- ') + E.fmtCompact(Math.abs(res.b), 5) + '   (r = ' + res.r.toFixed(6) + ')';
+    svg += '<text x="' + (W / 2) + '" y="19" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0b2236">' + escapeHtml(eqTitle) + '</text>';
+    svg += '<text x="' + ((padL + W - padR)/2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#0b2236">' + escapeHtml(xLabel) + '</text>';
+    svg += '<text x="16" y="' + ((padT + H - padB)/2) + '" text-anchor="middle" font-size="12" font-weight="bold" fill="#0b2236" transform="rotate(-90 16 ' + ((padT + H - padB)/2) + ')">' + escapeHtml(yLabel) + '</text>';
+    svg += '</svg>';
+    return svg;
+  }
+
+  document.getElementById('computeLR').addEventListener('click', function(){
+    lrResult.innerHTML = '';
+    var parsed = parsePairsText(lr_pairs.value);
+    if (parsed.badLines.length > 0) {
+      showToast('第 ' + parsed.badLines.join(', ') + ' 行格式无效', { type:'warn', duration: 3500 }); return;
+    }
+    try {
+      var res = E.computeLinearRegression(parsed.pairs);
+      var opts = getRoundOpts();
+      var alignedK = E.formatAlignedResult(res.k, res.uk, opts);
+      var alignedB = E.formatAlignedResult(res.b, res.ub, opts);
+      var xLbl = (lr_xlabel.value || 'x').trim();
+      var yLbl = (lr_ylabel.value || 'y').trim();
+      var svgMarkup = buildRegressionSvg(res, xLbl, yLbl);
+
+      var html = '<div class="report-card" style="margin-bottom:10px">';
+      html += '<div class="report-title">最小二乘法拟合结果 (n = ' + res.n + ')</div>';
+      html += '<div class="report-expr">斜率 k = ' + escapeHtml(alignedK.text) + ' &emsp;|&emsp; 截距 b = ' + escapeHtml(alignedB.text) + '</div>';
+      html += '<div class="report-sub">相关系数 r = ' + res.r.toFixed(6) + ' &emsp;|&emsp; R² = ' + res.r2.toFixed(6) + ' &emsp;|&emsp; 残差标准差 s<sub>y</sub> = ' + E.fmtCompact(res.syResid, 5) + '</div></div>';
+
+      html += '<table class="result-table"><thead><tr><th>参数</th><th>高精度数值 (13位)</th><th>不确定度 (13位)</th></tr></thead><tbody>';
+      html += '<tr><td class="col-name">斜率 <i>k</i></td><td class="col-val">' + E.fmtSci12(res.k) + '</td><td class="col-val">' + E.fmtSci12(res.uk) + '</td></tr>';
+      html += '<tr><td class="col-name">截距 <i>b</i></td><td class="col-val">' + E.fmtSci12(res.b) + '</td><td class="col-val">' + E.fmtSci12(res.ub) + '</td></tr>';
+      html += '</tbody></table>';
+
+      html += '<div class="chart-wrap">' + svgMarkup + '</div>';
+      html += '<div class="controls">';
+      html += '<button class="fill-btn" id="fillLRK" type="button">' + SVGS.download + '<span>将斜率 k 填入合成表格</span></button>';
+      html += '<button class="secondary sm" id="fillLRB" type="button">' + SVGS.download + '<span>将截距 b 填入合成表格</span></button>';
+      html += '<button class="secondary sm" id="downloadLRSvg" type="button">' + SVGS.download + '<span>下载 SVG 拟合图</span></button>';
+      html += '<button class="secondary sm" id="copyLRLatex" type="button">' + SVGS.copy + '<span>复制 LaTeX</span></button>';
+      html += '</div>';
+      lrResult.innerHTML = html;
+
+      document.getElementById('fillLRK').addEventListener('click', function(){
+        smartFillRow({ name: 'k', x: E.fmtSci12(res.k), a: E.fmtSci12(res.uk), b: '0', source: '回归斜率 k' });
+      });
+      document.getElementById('fillLRB').addEventListener('click', function(){
+        smartFillRow({ name: 'b', x: E.fmtSci12(res.b), a: E.fmtSci12(res.ub), b: '0', source: '回归截距 b' });
+      });
+      document.getElementById('downloadLRSvg').addEventListener('click', function(){
+        var blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = 'linear_regression.svg';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+      document.getElementById('copyLRLatex').addEventListener('click', function(){
+        var lx = 'k = ' + alignedK.latex + ', \\quad b = ' + alignedB.latex + ', \\quad r = ' + res.r.toFixed(6);
+        copyWithFeedback(lx, '线性回归 LaTeX');
+      });
+    } catch(err) {
+      showToast(escapeHtml(err.message), { type:'error', duration: 3500 });
+    }
+  });
+
+  // ==================== 本地持久化 & JSON 存档导入导出 ====================
+  function buildStateSnapshot() {
+    return {
+      version: 2,
+      theme: document.documentElement.getAttribute('data-theme') || 'light',
+      settings: {
+        displayMode: displayModeEl.value,
+        sigFigs: sigFigsEl.value,
+        roundRule: roundRuleEl.value,
+        coverageK: coverageKEl.value,
+        coverageKCustom: coverageKCustomEl.value
+      },
+      multiMode: multiMode,
+      formula: formulaInput.value,
+      fVal: fValInput.value,
+      rows: readRows(),
+      history: historyEntries
+    };
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildStateSnapshot())); }
+    catch(e) { /* 隐私模式或存储配额已满时静默降级 */ }
+  }
+
+  function restoreState(st) {
+    if (!st || typeof st !== 'object') return false;
+    if (st.theme) applyTheme(st.theme);
+    if (st.settings) {
+      if (st.settings.displayMode) displayModeEl.value = st.settings.displayMode;
+      if (st.settings.sigFigs) sigFigsEl.value = st.settings.sigFigs;
+      if (st.settings.roundRule) roundRuleEl.value = st.settings.roundRule;
+      if (st.settings.coverageK) coverageKEl.value = st.settings.coverageK;
+      if (st.settings.coverageKCustom) coverageKCustomEl.value = st.settings.coverageKCustom;
+      coverageKCustomEl.style.display = coverageKEl.value === 'custom' ? '' : 'none';
+    }
+    setMultiMode(st.multiMode || 'power');
+    if (st.formula !== undefined) { formulaInput.value = st.formula; previewFormula(); }
+    if (st.fVal !== undefined) { fValInput.value = st.fVal; updateInputPreview(fValInput, fValHint); }
+    if (Array.isArray(st.rows) && st.rows.length > 0) writeRows(st.rows);
+    if (Array.isArray(st.history)) {
+      historyEntries = st.history.slice(0, 50);
+      historySeq = historyEntries.length;
+      renderHistory();
+    }
+    return true;
+  }
+
+  document.getElementById('exportJsonBtn').addEventListener('click', function(){
+    var json = JSON.stringify(buildStateSnapshot(), null, 2);
+    var blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'uncertainty_calc_backup_' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('已导出 JSON 实验存档', { type:'success', duration: 2500 });
+  });
+
+  var importJsonFile = document.getElementById('importJsonFile');
+  document.getElementById('importJsonBtn').addEventListener('click', function(){ importJsonFile.click(); });
+  importJsonFile.addEventListener('change', function(){
+    var file = importJsonFile.files && importJsonFile.files[0];
+    importJsonFile.value = '';
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var parsed = JSON.parse(reader.result);
+        restoreState(parsed);
+        saveState();
+        showToast('已成功导入实验存档', { type:'success', duration: 3000 });
+      } catch(e) {
+        showToast('存档文件格式无效，无法解析 JSON', { type:'error', duration: 3500 });
+      }
+    };
+    reader.readAsText(file);
   });
 
   // ==================== 回车快捷键 ====================
-  bindEnter(a_name, function(){ computeA.click(); });
-  bindEnter(a_n, function(){ computeA.click(); });
-  bindEnter(b_name, function(){ computeB.click(); });
-  bindEnter(b_delta, function(){ computeB.click(); });
-  bindEnter(m_name, function(){ computeM.click(); });
-  bindEnter(m_x, function(){ computeM.click(); });
-  bindEnter(m_uA, function(){ computeM.click(); });
-  bindEnter(m_uB, function(){ computeM.click(); });
-  bindEnter(fValInput, function(){ computeBtn.click(); });
+  bindPreview(fValInput, fValHint);
+  bindEnter(a_name, runACalc);
+  bindEnter(a_n, runACalc);
+  bindEnter(b_name, runBCalc);
+  bindEnter(b_delta, runBCalc);
+  bindEnter(m_name, runMCalc);
+  bindEnter(m_x, runMCalc);
+  bindEnter(m_uA, runMCalc);
+  bindEnter(m_uB, runMCalc);
+  bindEnter(fValInput, function(){ document.getElementById('compute').click(); });
+  bindEnter(formulaInput, function(){ document.getElementById('compute').click(); });
 
   tbody.addEventListener('keydown', function(e){
-    if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('num-input')) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text') {
       e.preventDefault();
-      computeBtn.click();
+      document.getElementById('compute').click();
     }
   });
 
   // ==================== 初始化 ====================
-  newRow();
-  refreshAria();
+  var loaded = false;
+  try {
+    var saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) loaded = restoreState(JSON.parse(saved));
+  } catch(e) {}
 
+  if (!loaded) {
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(prefersDark ? 'dark' : 'light');
+    newRow();
+    refreshAria();
+    renderHistory();
+  }
 })();
 </script>
 </body>
